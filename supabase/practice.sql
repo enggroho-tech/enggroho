@@ -1,0 +1,59 @@
+﻿-- Enggroho Practice: soal, murid, nilai. Diakses hanya dari server (service role); RLS aktif tanpa policy.
+create table if not exists practice_sessions (
+  id text primary key,
+  num text not null,
+  cycle int not null,
+  cycle_name text not null,
+  title text not null,
+  ord int not null default 0 -- urutan tampil
+);
+
+create table if not exists practice_questions (
+  id bigserial primary key,
+  session_id text not null references practice_sessions(id) on delete cascade,
+  idx int not null,
+  t text not null,
+  q text not null,
+  o jsonb,
+  a jsonb,
+  x text,
+  note text,
+  extra jsonb, -- acc (jawaban isian), p (potongan build), w, audio, voice
+  unique (session_id, idx)
+);
+
+create table if not exists practice_students (
+  id uuid primary key references auth.users(id) on delete cascade,
+  name text not null,
+  email text not null,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists practice_attempts (
+  id bigserial primary key,
+  student_id uuid not null references practice_students(id) on delete cascade,
+  session_id text not null references practice_sessions(id),
+  score int not null default 0,
+  total int not null default 0,
+  started_at timestamptz not null default now(),
+  finished_at timestamptz
+);
+
+create table if not exists practice_answers (
+  id bigserial primary key,
+  attempt_id bigint not null references practice_attempts(id) on delete cascade,
+  question_id bigint not null references practice_questions(id),
+  correct boolean not null,
+  answer jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists practice_attempts_student on practice_attempts(student_id);
+create index if not exists practice_answers_question on practice_answers(question_id);
+
+alter table practice_sessions enable row level security;
+alter table practice_questions enable row level security;
+alter table practice_students enable row level security;
+alter table practice_attempts enable row level security;
+alter table practice_answers enable row level security;

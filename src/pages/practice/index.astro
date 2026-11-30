@@ -1,0 +1,71 @@
+---
+import { getStudent } from "../../utils/practice";
+import { supabase } from "../../utils/supabase";
+
+const { student, setCookies } = await getStudent(Astro.request);
+setCookies.forEach((c) => Astro.response.headers.append("Set-Cookie", c));
+Astro.response.headers.set("Cache-Control", "no-store");
+
+let sessions: any[] = [];
+if (student) {
+  const { data } = await supabase.from("practice_sessions").select("id,num,cycle,cycle_name,title").order("ord");
+  sessions = (data || []).map((s: any) => ({ id: s.id, num: s.num, cycle: s.cycle, cycleName: s.cycle_name, title: s.title }));
+}
+const boot = JSON.stringify({ student: student ? { name: student.name } : null, sessions }).replace(/</g, "\\u003c");
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Enggroho Practice</title>
+  <meta name="description" content="Enggroho Practice: latihan soal CCC Method untuk murid Enggroho." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'" />
+  <meta name="theme-color" content="#faf3e1" />
+  <link rel="manifest" href="/practice/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/practice/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Poppins:wght@400;500;600&family=Noto+Sans:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/practice/app.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <img src="/practice/logo.png" alt="Enggroho" />
+      <span class="who">
+        {student && <span class="tag">Hi, {student.name}</span>}
+        {student && <button class="btn alt sm" id="logout" type="button">Log out</button>}
+        {!student && <span class="tag">CCC Method · Practice</span>}
+      </span>
+    </header>
+    <h1>Enggroho <em>Practice</em></h1>
+
+    {!student && (
+      <form class="login" id="login">
+        <p class="lead">Log in with the account Enggroho gave you.</p>
+        <label>Email<input name="email" type="email" autocomplete="username" required /></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+        <button class="btn" type="submit">Log in</button>
+        <p class="err" id="loginErr" hidden></p>
+        <p class="foot">No account yet? Contact Enggroho at <a href="https://www.enggroho.id">www.enggroho.id</a>.</p>
+      </form>
+    )}
+
+    {student && (
+      <div id="app">
+        <p class="lead">Pick a session. Each attempt gives you 15 questions drawn at random from a bank of 50, so every visit is a new set. Every answer comes with an explanation. Your scores are saved.</p>
+        <nav class="picker" id="picker" aria-label="Sessions"></nav>
+        <div class="sesshead"><span class="kick" id="sKick"></span><h2 id="sTitle"></h2></div>
+        <div class="bar"><span class="score" id="score">0 / 15<small id="answered">0 answered</small></span><div class="meter" aria-hidden="true"><i id="meter"></i></div><button class="btn alt" id="newset" type="button">New set</button></div>
+        <div class="list" id="list"><p class="lead">Loading…</p></div>
+        <div class="done" id="done" hidden><div><h3 id="doneTitle"></h3><p id="doneText"></p></div><button class="btn" id="again" type="button">Try a new set</button></div>
+      </div>
+    )}
+    <p class="foot">Enggroho Private English Course · CCC Method: Correct, Construct, Certify · www.enggroho.id · Questions are original Enggroho material.</p>
+  </div>
+  <script type="application/json" id="boot" set:html={boot}></script>
+  <script src="/practice/app.js" is:inline></script>
+</body>
+</html>

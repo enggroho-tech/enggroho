@@ -25,3 +25,7 @@ pnpm-debug.log*
 
 # CMS credentials (generated, should not be committed)
 src/data/admin.json
+.vercel
+.env*
+
+.test-murid.txt

@@ -1,0 +1,105 @@
+---
+import { isValidToken, getTokenFromCookies } from "../../utils/auth";
+const token = getTokenFromCookies(Astro.request.headers.get("cookie") || "");
+if (!(await isValidToken(token))) return Astro.redirect("/admin");
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Admin Practice · Enggroho</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Poppins:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="/practice/app.css" />
+  <style>
+    .wrap{max-width:1000px}
+    section.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+    h3{font-family:var(--display);font-weight:800;margin:0 0 10px;font-size:18px}
+    form.row{display:flex;gap:8px;flex-wrap:wrap}
+    form.row input{flex:1;min-width:160px;font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{font-family:var(--display);font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
+    td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+    .scroll{overflow-x:auto}
+    .off{opacity:.5}
+    .acts{display:flex;gap:4px;flex-wrap:wrap}
+    .msg{margin:8px 0 0;font-size:14px}
+    details summary{cursor:pointer;color:var(--accent);font-size:13px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><img src="/practice/logo.png" alt="Enggroho" /><span class="who"><a class="btn alt sm" href="/admin/dashboard">← CMS</a><a class="btn alt sm" href="/practice" target="_blank">Buka /practice</a></span></header>
+  <h1>Admin <em>Practice</em></h1>
+  <p class="lead">Buat akun murid, lihat nilai tiap sesi, dan soal yang paling sering salah.</p>
+
+  <section class="box">
+    <h3>Tambah murid</h3>
+    <form class="row" id="add">
+      <input name="name" placeholder="Nama murid" required />
+      <input name="email" type="email" placeholder="Email murid" required />
+      <input name="password" placeholder="Password (min 8)" minlength="8" required />
+      <button class="btn" type="submit">Buat akun</button>
+    </form>
+    <p class="msg" id="addMsg"></p>
+  </section>
+
+  <section class="box">
+    <h3>Murid</h3>
+    <div class="scroll"><table><thead><tr><th>Nama</th><th>Email</th><th>Latihan selesai</th><th>Rata-rata</th><th>Terakhir</th><th></th></tr></thead><tbody id="students"><tr><td colspan="6">Memuat…</td></tr></tbody></table></div>
+  </section>
+
+  <section class="box">
+    <h3>Soal paling sering salah</h3>
+    <div class="scroll"><table><thead><tr><th>Sesi</th><th>Jenis</th><th>Soal</th><th>Salah</th></tr></thead><tbody id="missed"></tbody></table></div>
+  </section>
+</div>
+<script is:inline>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function strip(s){var d=document.createElement('div'); d.innerHTML=s||''; return d.textContent;}
+  function post(body){return fetch('/api/practice/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();});}
+  function fmt(d){return d?new Date(d).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'–';}
+  var data;
+  function load(){
+    fetch('/api/practice/admin').then(function(r){ if(r.status===401){location.href='/admin';} return r.json(); }).then(function(j){ data=j; draw(); });
+  }
+  function draw(){
+    var sess={}; data.sessions.forEach(function(s){sess[s.id]=s;});
+    var tb=$('students'); tb.innerHTML='';
+    if(!data.students.length) tb.innerHTML='<tr><td colspan="6">Belum ada murid.</td></tr>';
+    data.students.forEach(function(st){
+      var at=data.attempts.filter(function(a){return a.student_id===st.id && a.finished_at;});
+      var avg=at.length?Math.round(at.reduce(function(s,a){return s+a.score/a.total;},0)/at.length*100)+'%':'–';
+      var tr=document.createElement('tr'); if(!st.active) tr.className='off';
+      var rows=at.slice(0,50).map(function(a){var s=sess[a.session_id]||{}; return '<tr><td>'+esc(s.num||a.session_id)+'</td><td>'+esc(s.title||'')+'</td><td class="n">'+a.score+' / '+a.total+'</td><td class="n">'+fmt(a.finished_at)+'</td></tr>';}).join('');
+      tr.innerHTML='<td>'+esc(st.name)+(st.active?'':' (nonaktif)')+(at.length?'<details><summary>riwayat</summary><table>'+rows+'</table></details>':'')+'</td><td>'+esc(st.email)+'</td><td class="n">'+at.length+'</td><td class="n">'+avg+'</td><td class="n">'+fmt(at[0]&&at[0].finished_at)+'</td>'+
+        '<td><div class="acts"><button class="btn alt sm" data-a="pw">Ganti password</button><button class="btn alt sm" data-a="act">'+(st.active?'Nonaktifkan':'Aktifkan')+'</button><button class="btn alt sm" data-a="del">Hapus</button></div></td>';
+      tr.querySelector('[data-a=pw]').onclick=function(){var p=prompt('Password baru untuk '+st.name+' (min 8 karakter):'); if(!p) return; post({action:'password',id:st.id,password:p}).then(function(r){alert(r.ok?'Password diganti.':r.error);});};
+      tr.querySelector('[data-a=act]').onclick=function(){post({action:'active',id:st.id,active:!st.active}).then(load);};
+      tr.querySelector('[data-a=del]').onclick=function(){ if(!confirm('Hapus akun '+st.name+' beserta semua nilainya? Ini tidak bisa dibatalkan.')) return; post({action:'delete',id:st.id}).then(load);};
+      tb.appendChild(tr);
+    });
+    var mb=$('missed'); mb.innerHTML='';
+    if(!data.missed.length) mb.innerHTML='<tr><td colspan="4">Belum ada jawaban salah.</td></tr>';
+    data.missed.forEach(function(m){ var s=sess[m.session_id]||{};
+      mb.insertAdjacentHTML('beforeend','<tr><td class="n">'+esc(s.num||m.session_id)+'</td><td>'+esc(m.t)+'</td><td>'+esc(strip(m.q).slice(0,160))+'</td><td class="n">'+m.wrong+' / '+m.answered+'</td></tr>');});
+  }
+  $('add').addEventListener('submit',function(e){
+    e.preventDefault(); var f=e.target;
+    post({action:'create',name:f.name.value,email:f.email.value,password:f.password.value}).then(function(r){
+      $('addMsg').textContent=r.ok?'Akun dibuat. Kirim email & password ini ke murid, lalu murid login di enggroho.id/practice.':r.error;
+      if(r.ok){ f.reset(); load(); }
+    });
+  });
+  load();
+})();
+</script>
+</body>
+</html>
