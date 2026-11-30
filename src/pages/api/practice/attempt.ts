@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getStudent, json } from "../../../utils/practice";
+import { getStudent, sessionAccess, json } from "../../../utils/practice";
 import { supabase } from "../../../utils/supabase";
 
 // POST {action:"start", session_id, total}            -> {id}
@@ -11,6 +11,8 @@ export const POST: APIRoute = async ({ request }) => {
   try { b = await request.json(); } catch {}
 
   if (b.action === "start") {
+    const acc = (await sessionAccess(student)).find((s) => s.id === String(b.session_id));
+    if (!acc || acc.status === "cycle" || (acc.status === "locked" && !b.link)) return json({ error: "locked" }, 403, setCookies);
     const total = Math.max(1, Math.min(50, Number(b.total) || 15));
     const { data, error } = await supabase.from("practice_attempts")
       .insert({ student_id: student.id, session_id: String(b.session_id), total }).select("id").single();
@@ -47,12 +49,9 @@ export const POST: APIRoute = async ({ request }) => {
   return json({ error: "Aksi tidak dikenal." }, 400, setCookies);
 };
 
-// Riwayat murid sendiri
+// Status akses terbaru (dipanggil setelah latihan selesai untuk membuka sesi berikutnya)
 export const GET: APIRoute = async ({ request }) => {
   const { student, setCookies } = await getStudent(request);
   if (!student) return json({ error: "login" }, 401, setCookies);
-  const { data } = await supabase.from("practice_attempts")
-    .select("session_id,score,total,started_at,finished_at").eq("student_id", student.id)
-    .order("started_at", { ascending: false }).limit(200);
-  return json({ attempts: data || [] }, 200, setCookies);
+  return json({ sessions: await sessionAccess(student) }, 200, setCookies);
 };

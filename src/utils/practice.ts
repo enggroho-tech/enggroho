@@ -41,7 +41,44 @@ export async function signIn(email: string, password: string) {
   return data.session;
 }
 
-export type Student = { id: string; name: string; email: string };
+export type Student = { id: string; name: string; email: string; cycles: number[]; unlock_all: boolean };
+
+/** Nilai minimal (%) supaya sesi berikutnya terbuka. */
+export const PASS = 60;
+
+export type SessionAccess = {
+  id: string; num: string; cycle: number; cycleName: string; title: string;
+  best: number | null;          // nilai terbaik (%) dari latihan yang selesai
+  status: "open" | "locked" | "cycle"; // cycle = belum terdaftar di cycle ini
+};
+
+/**
+ * Akses bertahap ala Duolingo:
+ * - cycle hanya bisa dibuka bila murid terdaftar (kolom cycles) atau unlock_all;
+ * - di dalam cycle, sesi pertama terbuka, sesi berikutnya terbuka setelah sesi sebelumnya lulus (>= PASS).
+ */
+export async function sessionAccess(student: Student): Promise<SessionAccess[]> {
+  const [{ data: sess }, { data: att }] = await Promise.all([
+    supabase.from("practice_sessions").select("id,num,cycle,cycle_name,title").order("ord"),
+    supabase.from("practice_attempts").select("session_id,score,total").eq("student_id", student.id).not("finished_at", "is", null),
+  ]);
+  const best: Record<string, number> = {};
+  (att || []).forEach((a: any) => {
+    if (!a.total) return;
+    const p = Math.round((a.score / a.total) * 100);
+    if (best[a.session_id] === undefined || p > best[a.session_id]) best[a.session_id] = p;
+  });
+  const prevPassed: Record<number, boolean> = {};
+  return (sess || []).map((s: any) => {
+    const b = best[s.id] ?? null;
+    let status: SessionAccess["status"];
+    if (student.unlock_all) status = "open";
+    else if (!student.cycles.includes(s.cycle)) status = "cycle";
+    else status = prevPassed[s.cycle] === undefined || prevPassed[s.cycle] ? "open" : "locked";
+    prevPassed[s.cycle] = status === "open" && b !== null && b >= PASS;
+    return { id: s.id, num: s.num, cycle: s.cycle, cycleName: s.cycle_name, title: s.title, best: b, status };
+  });
+}
 
 /** Murid yang sedang login (atau null). setCookies diisi bila token diperbarui. */
 export async function getStudent(request: Request): Promise<{ student: Student | null; setCookies: string[] }> {
@@ -63,9 +100,9 @@ export async function getStudent(request: Request): Promise<{ student: Student |
   if (!userId) return { student: null, setCookies: c[ACCESS] || c[REFRESH] ? clearCookies() : [] };
 
   const { data: row } = await supabase
-    .from("practice_students").select("id,name,email,active").eq("id", userId).maybeSingle();
+    .from("practice_students").select("id,name,email,active,cycles,unlock_all").eq("id", userId).maybeSingle();
   if (!row || !row.active) return { student: null, setCookies: clearCookies() };
-  return { student: { id: row.id, name: row.name, email: row.email }, setCookies };
+  return { student: { id: row.id, name: row.name, email: row.email, cycles: row.cycles || [1], unlock_all: !!row.unlock_all }, setCookies };
 }
 
 export function json(body: unknown, status = 200, extra: string[] = []): Response {

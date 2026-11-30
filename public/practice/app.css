@@ -32,7 +32,11 @@ h1 em{color:var(--accent);font-style:italic}
 .picker .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .picker .lab{font-family:var(--display);font-weight:600;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--mute);min-width:76px}
 .chip{position:relative;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-family:var(--display);font-weight:600;font-size:13px;padding:4px 10px;border-radius:20px;cursor:pointer;font-variant-numeric:tabular-nums}
-.chip.tried{border-color:var(--good)}
+.chip.tried{border-color:var(--accent)}
+.chip.passed{border-color:var(--good);background:var(--good-bg)}
+.chip.locked{opacity:.5;border-style:dashed}
+.lockmsg{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:18px;margin-top:16px;text-align:center}
+.doneBtns{display:flex;gap:8px;flex-wrap:wrap}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 .sesshead{margin-top:18px}
 .best{color:var(--mute);font-size:13px;margin:0}

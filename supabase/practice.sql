@@ -27,6 +27,8 @@ create table if not exists practice_students (
   name text not null,
   email text not null,
   active boolean not null default true,
+  cycles int[] not null default '{1}', -- cycle yang boleh diakses
+  unlock_all boolean not null default false, -- akses khusus dari tim Enggroho
   created_at timestamptz not null default now()
 );
 

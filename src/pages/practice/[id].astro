@@ -1,0 +1,13 @@
+---
+// Link langsung ke satu latihan (dari PDF materi), mis. enggroho.id/practice/s05
+import PracticePage from "../../components/PracticePage.astro";
+import { getStudent, sessionAccess, PASS } from "../../utils/practice";
+
+const id = String(Astro.params.id || "");
+const { student, setCookies } = await getStudent(Astro.request);
+setCookies.forEach((c) => Astro.response.headers.append("Set-Cookie", c));
+Astro.response.headers.set("Cache-Control", "no-store");
+const sessions = student ? await sessionAccess(student) : [];
+if (student && !sessions.some((s) => s.id === id)) return Astro.redirect("/practice");
+---
+<PracticePage student={student ? { name: student.name } : null} sessions={sessions} only={id} pass={PASS} />

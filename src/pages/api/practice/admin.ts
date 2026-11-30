@@ -3,12 +3,17 @@ import { isAuthenticated } from "../../../utils/auth";
 import { supabase } from "../../../utils/supabase";
 import { json } from "../../../utils/practice";
 
+function cleanCycles(v: unknown): number[] {
+  const arr = Array.isArray(v) ? v.map(Number).filter((n) => [1, 2, 3].includes(n)) : [1];
+  return [...new Set(arr)].sort();
+}
+
 // Khusus admin CMS (cookie cms_token): kelola akun murid + lihat nilai.
 export const GET: APIRoute = async ({ request }) => {
   if (!(await isAuthenticated(request))) return json({ error: "Unauthorized" }, 401);
 
   const [{ data: students }, { data: attempts }, { data: sessions }, { data: wrong }] = await Promise.all([
-    supabase.from("practice_students").select("id,name,email,active,created_at").order("created_at", { ascending: false }),
+    supabase.from("practice_students").select("id,name,email,active,cycles,unlock_all,created_at").order("created_at", { ascending: false }),
     supabase.from("practice_attempts").select("id,student_id,session_id,score,total,started_at,finished_at").order("started_at", { ascending: false }).limit(5000),
     supabase.from("practice_sessions").select("id,num,title"),
     supabase.from("practice_answers").select("question_id").eq("correct", false).limit(50000),
@@ -47,7 +52,8 @@ export const POST: APIRoute = async ({ request }) => {
     if (password.length < 8) return json({ error: "Password minimal 8 karakter." }, 400);
     const { data, error } = await supabase.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
     if (error || !data.user) return json({ error: error?.message?.includes("already") ? "Email ini sudah terdaftar." : "Gagal membuat akun: " + (error?.message || "") }, 400);
-    const { error: e2 } = await supabase.from("practice_students").insert({ id: data.user.id, name, email });
+    const cycles = cleanCycles(b.cycles);
+    const { error: e2 } = await supabase.from("practice_students").insert({ id: data.user.id, name, email, cycles });
     if (e2) { await supabase.auth.admin.deleteUser(data.user.id); return json({ error: "Gagal menyimpan murid." }, 500); }
     return json({ ok: true });
   }
@@ -60,6 +66,11 @@ export const POST: APIRoute = async ({ request }) => {
     if (password.length < 8) return json({ error: "Password minimal 8 karakter." }, 400);
     const { error } = await supabase.auth.admin.updateUserById(id, { password });
     return error ? json({ error: "Gagal mengganti password." }, 500) : json({ ok: true });
+  }
+  if (b.action === "access") {
+    const { error } = await supabase.from("practice_students")
+      .update({ cycles: cleanCycles(b.cycles), unlock_all: !!b.unlock_all }).eq("id", id);
+    return error ? json({ error: "Gagal menyimpan akses." }, 500) : json({ ok: true });
   }
   if (b.action === "active") {
     const { error } = await supabase.from("practice_students").update({ active: !!b.active }).eq("id", id);

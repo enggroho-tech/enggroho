@@ -1,0 +1,68 @@
+---
+// Halaman Practice. Dipakai oleh /practice (semua sesi, bertahap) dan /practice/<id> (satu latihan dari link PDF).
+interface Props { student: { name: string } | null; sessions: any[]; only?: string | null; pass: number; }
+const { student, sessions, only = null, pass } = Astro.props;
+const one = only ? sessions.find((s) => s.id === only) : null;
+const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\u003c");
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>{one ? `Session ${one.num} · Enggroho Practice` : "Enggroho Practice"}</title>
+  <meta name="description" content="Enggroho Practice: latihan soal CCC Method untuk murid Enggroho." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'" />
+  <meta name="theme-color" content="#faf3e1" />
+  <link rel="manifest" href="/practice/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/practice/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Poppins:wght@400;500;600&family=Noto+Sans:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/practice/app.css?v=2" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <img src="/practice/logo.png" alt="Enggroho" />
+      <span class="who">
+        {student && <span class="tag">Hi, {student.name}</span>}
+        {student && <button class="btn alt sm" id="logout" type="button">Log out</button>}
+        {!student && <span class="tag">CCC Method · Practice</span>}
+      </span>
+    </header>
+    <h1>Enggroho <em>Practice</em></h1>
+
+    {!student && (
+      <form class="login" id="login">
+        <p class="lead">Log in with the account Enggroho gave you.</p>
+        <label>Email<input name="email" type="email" autocomplete="username" required /></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+        <button class="btn" type="submit">Log in</button>
+        <p class="err" id="loginErr" hidden></p>
+        <p class="foot">No account yet? Contact the Enggroho team at <a href="https://www.enggroho.id">www.enggroho.id</a>.</p>
+      </form>
+    )}
+
+    {student && (
+      <div id="app">
+        {only
+          ? <p class="lead">This practice comes from your session material. You get 15 questions drawn at random from a bank of 50. Your score is saved. <a href="/practice">Open all sessions</a></p>
+          : <p class="lead">Sessions open one by one. Finish a session with at least {pass}% to unlock the next. Each attempt gives you 15 questions drawn at random from a bank of 50, and every answer comes with an explanation.</p>}
+        <nav class="picker" id="picker" aria-label="Sessions" hidden={!!only}></nav>
+        <div class="sesshead"><span class="kick" id="sKick"></span><h2 id="sTitle"></h2><p class="best" id="sBest"></p></div>
+        <div id="lockMsg" class="lockmsg" hidden></div>
+        <div id="play">
+          <div class="bar"><span class="score" id="score">0 / 15<small id="answered">0 answered</small></span><div class="meter" aria-hidden="true"><i id="meter"></i></div><button class="btn alt" id="newset" type="button">New set</button></div>
+          <div class="list" id="list"><p class="lead">Loading…</p></div>
+          <div class="done" id="done" hidden><div><h3 id="doneTitle"></h3><p id="doneText"></p></div><div class="doneBtns"><button class="btn" id="next" type="button" hidden>Next session →</button><button class="btn" id="again" type="button">Try a new set</button></div></div>
+        </div>
+      </div>
+    )}
+    <p class="foot">Enggroho Private English Course · CCC Method: Correct, Construct, Certify · www.enggroho.id · Questions are original Enggroho material.</p>
+  </div>
+  <script type="application/json" id="boot" set:html={boot}></script>
+  <script src="/practice/app.js?v=2" is:inline></script>
+</body>
+</html>
