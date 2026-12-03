@@ -1,10 +1,11 @@
 ---
 import PracticePage from "../../components/PracticePage.astro";
-import { getStudent, sessionAccess, PASS } from "../../utils/practice";
+import { getStudent, sessionAccess, dashData, PASS } from "../../utils/practice";
 
 const { student, setCookies } = await getStudent(Astro.request);
 setCookies.forEach((c) => Astro.response.headers.append("Set-Cookie", c));
 Astro.response.headers.set("Cache-Control", "no-store");
 const sessions = student ? await sessionAccess(student) : [];
+const dash = student ? await dashData(student, sessions) : null;
 ---
-<PracticePage student={student ? { name: student.name } : null} sessions={sessions} pass={PASS} />
+<PracticePage student={student ? { name: student.name } : null} sessions={sessions} pass={PASS} dash={dash} />

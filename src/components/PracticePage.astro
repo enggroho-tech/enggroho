@@ -1,7 +1,10 @@
 ---
 // Halaman Practice. Dipakai oleh /practice (semua sesi, bertahap) dan /practice/<id> (satu latihan dari link PDF).
-interface Props { student: { name: string } | null; sessions: any[]; only?: string | null; pass: number; }
-const { student, sessions, only = null, pass } = Astro.props;
+interface Props { student: { name: string } | null; sessions: any[]; only?: string | null; pass: number; dash?: any; }
+const { student, sessions, only = null, pass, dash = null } = Astro.props;
+const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const st = dash?.stats;
+const openTasks = dash ? dash.tugas.filter((t: any) => !t.done).length : 0;
 // Google tidak mengizinkan login di dalam WebView aplikasi; di aplikasi Android tombolnya disembunyikan dulu.
 const inApp = (Astro.request.headers.get("user-agent") || "").includes("EnggrohoApp");
 const errCode = Astro.url.searchParams.get("err");
@@ -27,7 +30,7 @@ const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Poppins:wght@400;500;600&family=Noto+Sans:wght@400;700&display=swap" />
-  <link rel="stylesheet" href="/practice/app.css?v=2" />
+  <link rel="stylesheet" href="/practice/app.css?v=3" />
 </head>
 <body>
   <div class="wrap">
@@ -55,8 +58,95 @@ const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\
       </form>
     )}
 
+    {dash && (
+      <nav class="tabs" id="tabs" aria-label="Dashboard">
+        <a href="#home" data-tab="home">Home</a>
+        <a href="#practice" data-tab="practice">Practice</a>
+        <a href="#materials" data-tab="materials">Materials</a>
+        <a href="#tasks" data-tab="tasks">Tasks{openTasks > 0 && <span class="badge">{openTasks}</span>}</a>
+        <a href="#feedback" data-tab="feedback">Feedback</a>
+      </nav>
+    )}
+
+    {dash && (
+      <section class="panel" data-panel="home">
+        <div class="stats">
+          <div class="stat"><span class="n">{st.level}</span><span class="l">Proficiency</span></div>
+          <div class="stat"><span class="n">{st.avgBest === null ? "–" : st.avgBest + "%"}</span><span class="l">Average best score</span></div>
+          <div class="stat"><span class="n">{st.accuracy === null ? "–" : st.accuracy + "%"}</span><span class="l">Accuracy ({st.answered} answers)</span></div>
+          <div class="stat"><span class="n">{st.passed}/{st.sessions}</span><span class="l">Sessions passed</span></div>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <h3>Next up</h3>
+            {st.next
+              ? <p>Session {st.next.num}: {st.next.title}</p>
+              : <p>All open sessions are passed. Great work.</p>}
+            {st.next && <a class="btn" href={`#${st.next.id}`}>Start practice →</a>}
+          </div>
+          <div class="card">
+            <h3>My schedule</h3>
+            {dash.schedule
+              ? <><p>Your class schedule lives in your Google Doc.</p><a class="btn" href={dash.schedule} target="_blank" rel="noopener">Open my schedule ↗</a></>
+              : <p>Your schedule will appear here once the Enggroho team links it.</p>}
+          </div>
+          <div class="card">
+            <h3>Tasks</h3>
+            <p>{openTasks === 0 ? "No open tasks." : `${openTasks} open task${openTasks > 1 ? "s" : ""}.`}</p>
+            <a class="btn alt" href="#tasks">See tasks</a>
+          </div>
+          <div class="card">
+            <h3>Latest feedback</h3>
+            {dash.feedback[0]
+              ? <><p class="fbtext">{dash.feedback[0].body}</p><p class="date">{fmtDate(dash.feedback[0].created_at)}</p></>
+              : <p>No feedback yet.</p>}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {dash && (
+      <section class="panel" data-panel="materials">
+        {dash.materi.length === 0 && <p class="lead">No materials yet.</p>}
+        <div class="items">
+          {dash.materi.map((m: any) => (
+            <div class="item">
+              <div><h3>{m.title}</h3>{m.body && <p>{m.body}</p>}{m.cycle && <span class="date">Cycle {m.cycle}</span>}</div>
+              {m.url && <a class="btn" href={m.url} target="_blank" rel="noopener">Open ↗</a>}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {dash && (
+      <section class="panel" data-panel="tasks">
+        {dash.tugas.length === 0 && <p class="lead">No tasks yet.</p>}
+        <div class="items">
+          {dash.tugas.map((t: any) => (
+            <div class={`item${t.done ? " done" : ""}`}>
+              <label class="check"><input type="checkbox" data-task={t.id} checked={t.done} /> <span><b>{t.title}</b>{t.due && <span class="date"> · due {fmtDate(t.due)}</span>}</span></label>
+              {t.body && <p>{t.body}</p>}
+              {t.url && <a class="btn alt sm" href={t.url} target="_blank" rel="noopener">Open ↗</a>}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {dash && (
+      <section class="panel" data-panel="feedback">
+        {dash.feedback.length === 0 && <p class="lead">No feedback yet. Your teacher's notes will show here.</p>}
+        <div class="items">
+          {dash.feedback.map((f: any) => (
+            <div class="item"><p class="fbtext">{f.body}</p><p class="date">{fmtDate(f.created_at)}</p></div>
+          ))}
+        </div>
+      </section>
+    )}
+
     {student && (
-      <div id="app">
+      <div id="app" class="panel" data-panel="practice">
         {only
           ? <p class="lead">This practice comes from your session material. You get 15 questions drawn at random from a bank of 50. Your score is saved. <a href="/practice">Open all sessions</a></p>
           : <p class="lead">Sessions open one by one. Finish a session with at least {pass}% to unlock the next. Each attempt gives you 15 questions drawn at random from a bank of 50, and every answer comes with an explanation.</p>}
@@ -74,5 +164,6 @@ const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\
   </div>
   <script type="application/json" id="boot" set:html={boot}></script>
   <script src="/practice/app.js?v=3" is:inline></script>
+  {dash && <script src="/practice/dash.js?v=1" is:inline></script>}
 </body>
 </html>

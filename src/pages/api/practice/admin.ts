@@ -12,11 +12,14 @@ function cleanCycles(v: unknown): number[] {
 export const GET: APIRoute = async ({ request }) => {
   if (!(await isAuthenticated(request))) return json({ error: "Unauthorized" }, 401);
 
-  const [{ data: students }, { data: attempts }, { data: sessions }, { data: wrong }] = await Promise.all([
-    supabase.from("practice_students").select("id,name,email,active,cycles,unlock_all,created_at").order("created_at", { ascending: false }),
+  const [{ data: students }, { data: attempts }, { data: sessions }, { data: wrong }, { data: items }, { data: feedback }, { data: done }] = await Promise.all([
+    supabase.from("practice_students").select("id,name,email,active,cycles,unlock_all,schedule_url,created_at").order("created_at", { ascending: false }),
     supabase.from("practice_attempts").select("id,student_id,session_id,score,total,started_at,finished_at").order("started_at", { ascending: false }).limit(5000),
     supabase.from("practice_sessions").select("id,num,title"),
     supabase.from("practice_answers").select("question_id").eq("correct", false).limit(50000),
+    supabase.from("practice_items").select("*").order("created_at", { ascending: false }),
+    supabase.from("practice_feedback").select("*").order("created_at", { ascending: false }),
+    supabase.from("practice_task_done").select("student_id,item_id"),
   ]);
 
   // soal paling sering salah
@@ -36,7 +39,7 @@ export const GET: APIRoute = async ({ request }) => {
     missed = top.map(([id, n]) => ({ ...(byId.get(id) || { id }), wrong: n, answered: totals.get(id) || n }));
   }
 
-  return json({ students: students || [], attempts: attempts || [], sessions: sessions || [], missed });
+  return json({ students: students || [], attempts: attempts || [], sessions: sessions || [], missed, items: items || [], feedback: feedback || [], done: done || [] });
 };
 
 export const POST: APIRoute = async ({ request }) => {
@@ -58,8 +61,43 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: true });
   }
 
+  if (b.action === "item_add") {
+    const kind = b.kind === "tugas" ? "tugas" : "materi";
+    const title = String(b.title || "").trim();
+    const url = String(b.url || "").trim();
+    if (!title) return json({ error: "Judul wajib diisi." }, 400);
+    if (url && !/^https?:\/\//.test(url)) return json({ error: "Link harus diawali https://" }, 400);
+    const cycle = [1, 2, 3].includes(Number(b.cycle)) ? Number(b.cycle) : null;
+    const due = /^\d{4}-\d{2}-\d{2}$/.test(String(b.due || "")) ? b.due : null;
+    const { error } = await supabase.from("practice_items").insert({
+      kind, title, url: url || null, body: String(b.body || "").trim() || null, cycle, student_id: b.student_id || null, due: kind === "tugas" ? due : null,
+    });
+    return error ? json({ error: "Gagal menyimpan." }, 500) : json({ ok: true });
+  }
+  if (b.action === "item_delete") {
+    const { error } = await supabase.from("practice_items").delete().eq("id", Number(b.item_id));
+    return error ? json({ error: "Gagal menghapus." }, 500) : json({ ok: true });
+  }
+  if (b.action === "feedback_delete") {
+    const { error } = await supabase.from("practice_feedback").delete().eq("id", Number(b.feedback_id));
+    return error ? json({ error: "Gagal menghapus." }, 500) : json({ ok: true });
+  }
+
   const id = String(b.id || "");
   if (!id) return json({ error: "Murid tidak dipilih." }, 400);
+
+  if (b.action === "schedule") {
+    const url = String(b.url || "").trim();
+    if (url && !/^https?:\/\//.test(url)) return json({ error: "Link harus diawali https://" }, 400);
+    const { error } = await supabase.from("practice_students").update({ schedule_url: url || null }).eq("id", id);
+    return error ? json({ error: "Gagal menyimpan jadwal." }, 500) : json({ ok: true });
+  }
+  if (b.action === "feedback_add") {
+    const body = String(b.body || "").trim();
+    if (!body) return json({ error: "Feedback kosong." }, 400);
+    const { error } = await supabase.from("practice_feedback").insert({ student_id: id, body });
+    return error ? json({ error: "Gagal menyimpan feedback." }, 500) : json({ ok: true });
+  }
 
   if (b.action === "password") {
     const password = String(b.password || "");

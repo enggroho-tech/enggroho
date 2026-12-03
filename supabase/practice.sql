@@ -59,3 +59,36 @@ alter table practice_questions enable row level security;
 alter table practice_students enable row level security;
 alter table practice_attempts enable row level security;
 alter table practice_answers enable row level security;
+
+-- Dashboard murid (2026-12-04): jadwal (Google Doc), materi & tugas, tanda tugas selesai, feedback guru.
+alter table practice_students add column if not exists schedule_url text;
+
+create table if not exists practice_items (
+  id bigserial primary key,
+  kind text not null check (kind in ('materi','tugas')),
+  title text not null,
+  url text,
+  body text,
+  cycle int, -- null = semua cycle
+  student_id uuid references practice_students(id) on delete cascade, -- null = semua murid
+  due date,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists practice_task_done (
+  student_id uuid not null references practice_students(id) on delete cascade,
+  item_id bigint not null references practice_items(id) on delete cascade,
+  done_at timestamptz not null default now(),
+  primary key (student_id, item_id)
+);
+
+create table if not exists practice_feedback (
+  id bigserial primary key,
+  student_id uuid not null references practice_students(id) on delete cascade,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table practice_items enable row level security;
+alter table practice_task_done enable row level security;
+alter table practice_feedback enable row level security;

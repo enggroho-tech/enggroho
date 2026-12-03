@@ -20,7 +20,7 @@ Astro.response.headers.set("Cache-Control", "no-store");
     section.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
     h3{font-family:var(--display);font-weight:800;margin:0 0 10px;font-size:18px}
     form.row{display:flex;gap:8px;flex-wrap:wrap}
-    form.row input{flex:1;min-width:160px;font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+    form.row input,form.row select{flex:1;min-width:160px;font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
     table{width:100%;border-collapse:collapse;font-size:14px}
     th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
     th{font-family:var(--display);font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
@@ -58,6 +58,22 @@ Astro.response.headers.set("Cache-Control", "no-store");
   </section>
 
   <section class="box">
+    <h3>Materi &amp; tugas</h3>
+    <form class="row" id="item">
+      <select name="kind"><option value="materi">Materi</option><option value="tugas">Tugas</option></select>
+      <input name="title" placeholder="Judul" required />
+      <input name="url" placeholder="Link (Google Drive, PDF, Doc…) — opsional" />
+      <input name="body" placeholder="Keterangan singkat — opsional" />
+      <select name="cycle"><option value="">Semua cycle</option><option value="1">Cycle 1</option><option value="2">Cycle 2</option><option value="3">Cycle 3</option></select>
+      <select name="student_id" id="itemStudent"><option value="">Semua murid</option></select>
+      <label class="cyc">Tenggat (tugas): <input name="due" type="date" /></label>
+      <button class="btn" type="submit">Tambah</button>
+    </form>
+    <p class="msg" id="itemMsg"></p>
+    <div class="scroll"><table><thead><tr><th>Jenis</th><th>Judul</th><th>Untuk</th><th>Tenggat</th><th>Selesai</th><th></th></tr></thead><tbody id="items"></tbody></table></div>
+  </section>
+
+  <section class="box">
     <h3>Soal paling sering salah</h3>
     <div class="scroll"><table><thead><tr><th>Sesi</th><th>Jenis</th><th>Soal</th><th>Salah</th></tr></thead><tbody id="missed"></tbody></table></div>
   </section>
@@ -80,18 +96,33 @@ Astro.response.headers.set("Cache-Control", "no-store");
     data.students.forEach(function(st){
       var at=data.attempts.filter(function(a){return a.student_id===st.id && a.finished_at;});
       var avg=at.length?Math.round(at.reduce(function(s,a){return s+a.score/a.total;},0)/at.length*100)+'%':'–';
+      var fbs=data.feedback.filter(function(f){return f.student_id===st.id;});
       var tr=document.createElement('tr'); if(!st.active) tr.className='off';
       var rows=at.slice(0,50).map(function(a){var s=sess[a.session_id]||{}; return '<tr><td>'+esc(s.num||a.session_id)+'</td><td>'+esc(s.title||'')+'</td><td class="n">'+a.score+' / '+a.total+'</td><td class="n">'+fmt(a.finished_at)+'</td></tr>';}).join('');
-      tr.innerHTML='<td>'+esc(st.name)+(st.active?'':' (nonaktif)')+(at.length?'<details><summary>riwayat</summary><table>'+rows+'</table></details>':'')+'</td><td>'+esc(st.email)+'</td><td><span class="cyc">'+[1,2,3].map(function(c){return '<label><input type="checkbox" data-c="'+c+'"'+((st.cycles||[]).indexOf(c)>=0?' checked':'')+'> C'+c+'</label>';}).join(' ')+'</span><label class="cyc"><input type="checkbox" data-all'+(st.unlock_all?' checked':'')+'> buka semua sesi</label></td><td class="n">'+at.length+'</td><td class="n">'+avg+'</td><td class="n">'+fmt(at[0]&&at[0].finished_at)+'</td>'+
-        '<td><div class="acts"><button class="btn alt sm" data-a="pw">Ganti password</button><button class="btn alt sm" data-a="act">'+(st.active?'Nonaktifkan':'Aktifkan')+'</button><button class="btn alt sm" data-a="del">Hapus</button></div></td>';
+      tr.innerHTML='<td>'+esc(st.name)+(st.active?'':' (nonaktif)')+(at.length?'<details><summary>riwayat</summary><table>'+rows+'</table></details>':'')+(fbs.length?'<details><summary>feedback ('+fbs.length+')</summary>'+fbs.map(function(f){return '<p class="msg">'+esc(f.body)+' <small>'+fmt(f.created_at)+'</small> <button class="btn alt sm" data-fbdel="'+f.id+'">hapus</button></p>';}).join('')+'</details>':'')+'</td><td>'+esc(st.email)+'</td><td><span class="cyc">'+[1,2,3].map(function(c){return '<label><input type="checkbox" data-c="'+c+'"'+((st.cycles||[]).indexOf(c)>=0?' checked':'')+'> C'+c+'</label>';}).join(' ')+'</span><label class="cyc"><input type="checkbox" data-all'+(st.unlock_all?' checked':'')+'> buka semua sesi</label></td><td class="n">'+at.length+'</td><td class="n">'+avg+'</td><td class="n">'+fmt(at[0]&&at[0].finished_at)+'</td>'+
+        '<td><div class="acts"><button class="btn alt sm" data-a="fb">Beri feedback</button><button class="btn alt sm" data-a="sch">'+(st.schedule_url?'Ubah jadwal':'Link jadwal')+'</button><button class="btn alt sm" data-a="pw">Ganti password</button><button class="btn alt sm" data-a="act">'+(st.active?'Nonaktifkan':'Aktifkan')+'</button><button class="btn alt sm" data-a="del">Hapus</button></div></td>';
       tr.querySelectorAll('[data-c],[data-all]').forEach(function(cb){ cb.onchange=function(){
         var cycles=[].slice.call(tr.querySelectorAll('[data-c]')).filter(function(x){return x.checked;}).map(function(x){return +x.dataset.c;});
         post({action:'access',id:st.id,cycles:cycles,unlock_all:tr.querySelector('[data-all]').checked}).then(function(r){ if(!r.ok) alert(r.error); else { st.cycles=cycles; st.unlock_all=tr.querySelector('[data-all]').checked; } });
       };});
+      tr.querySelector('[data-a=fb]').onclick=function(){var t=prompt('Feedback untuk '+st.name+' (muncul di dashboard murid):'); if(!t) return; post({action:'feedback_add',id:st.id,body:t}).then(function(r){ if(!r.ok) alert(r.error); load();});};
+      tr.querySelector('[data-a=sch]').onclick=function(){var u=prompt('Link Google Doc jadwal '+st.name+' (kosongkan untuk menghapus). Pastikan Doc bisa dibuka murid (Share: siapa pun yang punya link / email murid).',st.schedule_url||''); if(u===null) return; post({action:'schedule',id:st.id,url:u}).then(function(r){ if(!r.ok) alert(r.error); load();});};
+      tr.querySelectorAll('[data-fbdel]').forEach(function(b){b.onclick=function(){ if(confirm('Hapus feedback ini?')) post({action:'feedback_delete',feedback_id:+b.dataset.fbdel}).then(load);};});
       tr.querySelector('[data-a=pw]').onclick=function(){var p=prompt('Password baru untuk '+st.name+' (min 8 karakter):'); if(!p) return; post({action:'password',id:st.id,password:p}).then(function(r){alert(r.ok?'Password diganti.':r.error);});};
       tr.querySelector('[data-a=act]').onclick=function(){post({action:'active',id:st.id,active:!st.active}).then(load);};
       tr.querySelector('[data-a=del]').onclick=function(){ if(!confirm('Hapus akun '+st.name+' beserta semua nilainya? Ini tidak bisa dibatalkan.')) return; post({action:'delete',id:st.id}).then(load);};
       tb.appendChild(tr);
+    });
+    var names={}; data.students.forEach(function(st){names[st.id]=st.name;});
+    var sel=$('itemStudent'), keep=sel.value; sel.innerHTML='<option value="">Semua murid</option>'+data.students.map(function(st){return '<option value="'+st.id+'">'+esc(st.name)+'</option>';}).join(''); sel.value=keep;
+    var ib=$('items'); ib.innerHTML='';
+    if(!data.items.length) ib.innerHTML='<tr><td colspan="6">Belum ada materi atau tugas.</td></tr>';
+    data.items.forEach(function(it){
+      var n=data.done.filter(function(d){return d.item_id===it.id;}).length;
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td>'+(it.kind==='tugas'?'Tugas':'Materi')+'</td><td>'+(it.url?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener">'+esc(it.title)+'</a>':esc(it.title))+(it.body?'<br><small>'+esc(it.body)+'</small>':'')+'</td><td>'+(it.student_id?esc(names[it.student_id]||'murid'):'Semua murid')+(it.cycle?' · C'+it.cycle:'')+'</td><td class="n">'+(it.due||'–')+'</td><td class="n">'+(it.kind==='tugas'?n:'–')+'</td><td><button class="btn alt sm">Hapus</button></td>';
+      tr.querySelector('button').onclick=function(){ if(confirm('Hapus "'+it.title+'"?')) post({action:'item_delete',item_id:it.id}).then(load);};
+      ib.appendChild(tr);
     });
     var mb=$('missed'); mb.innerHTML='';
     if(!data.missed.length) mb.innerHTML='<tr><td colspan="4">Belum ada jawaban salah.</td></tr>';
@@ -102,6 +133,13 @@ Astro.response.headers.set("Cache-Control", "no-store");
     e.preventDefault(); var f=e.target;
     post({action:'create',name:f.elements.name.value,email:f.elements.email.value,password:f.elements.password.value,cycles:[1,2,3].filter(function(c){return f.elements['c'+c].checked;})}).then(function(r){
       $('addMsg').textContent=r.ok?'Akun dibuat. Kirim email & password ini ke murid, lalu murid login di enggroho.id/practice.':r.error;
+      if(r.ok){ f.reset(); load(); }
+    });
+  });
+  $('item').addEventListener('submit',function(e){
+    e.preventDefault(); var f=e.target, v=function(k){return f.elements[k].value;};
+    post({action:'item_add',kind:v('kind'),title:v('title'),url:v('url'),body:v('body'),cycle:v('cycle'),student_id:v('student_id'),due:v('due')}).then(function(r){
+      $('itemMsg').textContent=r.ok?'Tersimpan. Sudah muncul di dashboard murid.':r.error;
       if(r.ok){ f.reset(); load(); }
     });
   });

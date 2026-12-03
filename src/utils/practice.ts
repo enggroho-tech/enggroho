@@ -110,3 +110,35 @@ export function json(body: unknown, status = 200, extra: string[] = []): Respons
   extra.forEach((c) => headers.append("Set-Cookie", c));
   return new Response(JSON.stringify(body), { status, headers });
 }
+
+/** Data dashboard murid: skor/proficiency, materi, tugas, feedback, jadwal. */
+export async function dashData(student: Student, sessions: SessionAccess[]) {
+  const cyc = (c: number | null) => c === null || student.unlock_all || student.cycles.includes(c);
+  const [{ data: row }, { data: items }, { data: done }, { data: fb }, { data: atts }] = await Promise.all([
+    supabase.from("practice_students").select("schedule_url").eq("id", student.id).maybeSingle(),
+    supabase.from("practice_items").select("id,kind,title,url,body,cycle,student_id,due,created_at")
+      .or(`student_id.is.null,student_id.eq.${student.id}`).order("created_at", { ascending: false }),
+    supabase.from("practice_task_done").select("item_id").eq("student_id", student.id),
+    supabase.from("practice_feedback").select("id,body,created_at").eq("student_id", student.id).order("created_at", { ascending: false }),
+    supabase.from("practice_attempts").select("score,total").eq("student_id", student.id).not("finished_at", "is", null),
+  ]);
+  const doneSet = new Set((done || []).map((d: any) => d.item_id));
+  const list = (items || []).filter((i: any) => cyc(i.cycle));
+  const tried = sessions.filter((s) => s.best !== null);
+  const passed = tried.filter((s) => (s.best as number) >= PASS).length;
+  const avgBest = tried.length ? Math.round(tried.reduce((a, s) => a + (s.best as number), 0) / tried.length) : null;
+  let right = 0, total = 0;
+  (atts || []).forEach((a: any) => { right += a.score; total += a.total; });
+  const accuracy = total ? Math.round((right / total) * 100) : null;
+  const level = avgBest === null ? "Not started" : avgBest >= 85 ? "Strong" : avgBest >= 70 ? "Competent" : avgBest >= 55 ? "Developing" : "Building";
+  const open = sessions.filter((s) => s.status === "open");
+  const next = open.find((s) => s.best === null || s.best < PASS) || null;
+  return {
+    schedule: row?.schedule_url || null,
+    materi: list.filter((i: any) => i.kind === "materi"),
+    tugas: list.filter((i: any) => i.kind === "tugas").map((i: any) => ({ ...i, done: doneSet.has(i.id) })),
+    feedback: fb || [],
+    stats: { passed, sessions: sessions.length, tried: tried.length, avgBest, accuracy, level, answered: total, attempts: (atts || []).length,
+      next: next ? { id: next.id, num: next.num, title: next.title } : null },
+  };
+}
