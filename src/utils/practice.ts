@@ -116,7 +116,7 @@ export async function dashData(student: Student, sessions: SessionAccess[]) {
   const cyc = (c: number | null) => c === null || student.unlock_all || student.cycles.includes(c);
   const [{ data: row }, { data: items }, { data: done }, { data: fb }, { data: atts }] = await Promise.all([
     supabase.from("practice_students").select("schedule_url").eq("id", student.id).maybeSingle(),
-    supabase.from("practice_items").select("id,kind,title,url,body,cycle,student_id,due,created_at")
+    supabase.from("practice_items").select("id,kind,title,url,body,cycle,student_id,meeting,due,created_at")
       .or(`student_id.is.null,student_id.eq.${student.id}`).order("created_at", { ascending: false }),
     supabase.from("practice_task_done").select("item_id").eq("student_id", student.id),
     supabase.from("practice_feedback").select("id,body,created_at").eq("student_id", student.id).order("created_at", { ascending: false }),

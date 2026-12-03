@@ -125,7 +125,7 @@ const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\
         <div class="items">
           {dash.tugas.map((t: any) => (
             <div class={`item${t.done ? " done" : ""}`}>
-              <label class="check"><input type="checkbox" data-task={t.id} checked={t.done} /> <span><b>{t.title}</b>{t.due && <span class="date"> · due {fmtDate(t.due)}</span>}</span></label>
+              <label class="check"><input type="checkbox" data-task={t.id} checked={t.done} /> <span>{t.meeting && <span class="date">Meeting {t.meeting} · </span>}<b>{t.title}</b>{t.due && <span class="date"> · due {fmtDate(t.due)}</span>}</span></label>
               {t.body && <p>{t.body}</p>}
               {t.url && <a class="btn alt sm" href={t.url} target="_blank" rel="noopener">Open ↗</a>}
             </div>

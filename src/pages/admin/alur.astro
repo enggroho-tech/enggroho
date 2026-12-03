@@ -1,0 +1,122 @@
+---
+import { isValidToken, getTokenFromCookies } from "../../utils/auth";
+const token = getTokenFromCookies(Astro.request.headers.get("cookie") || "");
+if (!(await isValidToken(token))) return Astro.redirect("/admin");
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Alur Murid Baru · Enggroho</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Poppins:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="/practice/app.css?v=3" />
+  <style>
+    .wrap{max-width:1000px}
+    section.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+    h3{font-family:var(--display);font-weight:800;margin:0 0 10px;font-size:18px}
+    .muted{color:var(--mute);font-size:13px}
+    .stu{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+    .stu > summary{cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
+    .stu > summary::-webkit-details-marker{display:none}
+    .bar2{flex:1;min-width:120px;height:8px;border-radius:6px;background:var(--line);overflow:hidden}
+    .bar2 i{display:block;height:100%;background:var(--good)}
+    .step{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+    .step:first-of-type{border-top:0}
+    .step input[type=checkbox]{width:18px;height:18px;margin-top:3px;accent-color:var(--good)}
+    .step b{font-family:var(--display)}
+    .step .acts{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
+    .step.ok b{text-decoration:line-through;opacity:.6}
+    .wa{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
+    .wa input,textarea,.tpl input{font:inherit;padding:7px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+    textarea{width:100%;min-height:150px;resize:vertical}
+    .tpl{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px}
+    .tpl input{font-weight:600}
+    .vars code{background:var(--pill);border-radius:6px;padding:1px 6px;font-size:12px}
+    .preview{white-space:pre-wrap;background:var(--pill);border-radius:10px;padding:10px;font-size:13px;margin:4px 0 0}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><img src="/practice/logo.png" alt="Enggroho" /><span class="who"><a class="btn alt sm" href="/admin/practice">← Admin Practice</a></span></header>
+  <h1>Alur <em>murid baru</em></h1>
+  <p class="lead">Ikuti langkah ini untuk tiap murid baru. Pesan sudah terisi nama, email, link, dan jadwal murid: tinggal klik WhatsApp atau Salin, lalu centang. Akun murid dibuat di <a href="/admin/practice">Admin Practice</a>.</p>
+
+  <section class="box">
+    <h3>Murid</h3>
+    <label class="muted"><input type="checkbox" id="hideDone"> Sembunyikan murid yang alurnya sudah selesai</label>
+    <div id="list"><p class="muted">Memuat…</p></div>
+  </section>
+
+  <section class="box">
+    <h3>Template pesan</h3>
+    <p class="muted vars">Kata dalam kurung kurawal otomatis diganti: <code>{nama}</code> <code>{email}</code> <code>{link}</code> <code>{jadwal}</code> <code>{cycle}</code>. <code>{password}</code> tidak disimpan sistem: isi sendiri sebelum kirim (atau hapus baris itu kalau murid login pakai Google).</p>
+    <div id="tpls"></div>
+  </section>
+</div>
+<script is:inline>
+(function(){
+  var STEPS=[
+    {k:'bayar',t:'Pembayaran diterima',tpl:'bayar',hint:'Cek bukti transfer, lalu kirim konfirmasi.'},
+    {k:'akun',t:'Akun dibuat',hint:'Otomatis tercentang begitu murid ada di daftar ini. Atur cycle di Admin Practice.'},
+    {k:'sambutan',t:'Kirim pesan selamat datang + akun',tpl:'sambutan',hint:'Isi password dulu sebelum kirim.'},
+    {k:'jadwal',t:'Link jadwal (Google Doc) & kirim ke murid',tpl:'jadwal',hint:'Pasang link jadwal di Admin Practice → "Link jadwal".'},
+    {k:'kelas1',t:'Pengingat kelas pertama',tpl:'kelas1'},
+    {k:'feedback1',t:'Feedback kelas pertama',tpl:'feedback1',hint:'Tulis feedback di Admin Practice → "Beri feedback", lalu kabari murid.'},
+    {k:'cycle',t:'Tawarkan cycle berikutnya',tpl:'cycle',hint:'Menjelang akhir cycle.'}
+  ];
+  var $=function(id){return document.getElementById(id);};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function post(b){return fetch('/api/practice/alur',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json();});}
+  var data, open={};
+  function fill(body,st){
+    var cyc=(st.cycles&&st.cycles.length)?Math.max.apply(null,st.cycles):1;
+    return body.replace(/\{nama\}/g,st.name.split(' ')[0]).replace(/\{email\}/g,st.email).replace(/\{link\}/g,'https://www.enggroho.id/practice')
+      .replace(/\{jadwal\}/g,st.schedule_url||'(link jadwal belum diisi)').replace(/\{cycle\}/g,cyc);
+  }
+  function done(st,k){ return k==='akun' || !!(st.onboarding||{})[k]; }
+  function load(){ fetch('/api/practice/alur').then(function(r){ if(r.status===401) location.href='/admin'; return r.json(); }).then(function(j){ data=j; draw(); drawTpl(); }); }
+  function draw(){
+    var tpl={}; data.templates.forEach(function(t){tpl[t.key]=t;});
+    var L=$('list'); L.innerHTML='';
+    var shown=data.students.filter(function(st){ return !($('hideDone').checked && STEPS.every(function(s){return done(st,s.k);})); });
+    if(!shown.length) L.innerHTML='<p class="muted">Belum ada murid. Buat akun di Admin Practice.</p>';
+    shown.forEach(function(st){
+      var n=STEPS.filter(function(s){return done(st,s.k);}).length;
+      var next=STEPS.find(function(s){return !done(st,s.k);});
+      var d=document.createElement('details'); d.className='stu'; d.open=!!open[st.id];
+      d.ontoggle=function(){open[st.id]=d.open;};
+      d.innerHTML='<summary><b>'+esc(st.name)+'</b><span class="muted">'+esc(st.email)+'</span><span class="bar2"><i style="width:'+Math.round(n/STEPS.length*100)+'%"></i></span><span class="muted">'+n+'/'+STEPS.length+(next?' · berikutnya: '+esc(next.t):' · selesai ✓')+'</span></summary>'+
+        '<div class="wa">WhatsApp: <input placeholder="08xx / 628xx" value="'+esc(st.wa||'')+'"><button class="btn alt sm" data-wa>Simpan</button>'+(st.schedule_url?'':' <span class="muted">· jadwal belum dipasang</span>')+'</div>';
+      STEPS.forEach(function(s){
+        var ok=done(st,s.k), t=s.tpl&&tpl[s.tpl], msg=t?fill(t.body,st):'';
+        var row=document.createElement('div'); row.className='step'+(ok?' ok':'');
+        row.innerHTML='<input type="checkbox"'+(ok?' checked':'')+(s.k==='akun'?' disabled':'')+'><div><b>'+esc(s.t)+'</b>'+(ok&&st.onboarding&&st.onboarding[s.k]?' <span class="muted">'+new Date(st.onboarding[s.k]).toLocaleDateString('id-ID')+'</span>':'')+(s.hint?'<div class="muted">'+esc(s.hint)+'</div>':'')+'</div>'+
+          (t?'<div class="acts">'+(st.wa?'<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/'+st.wa+'?text='+encodeURIComponent(msg)+'">WhatsApp</a>':'')+'<a class="btn alt sm" href="mailto:'+encodeURIComponent(st.email)+'?subject='+encodeURIComponent('Enggroho: '+t.title)+'&body='+encodeURIComponent(msg)+'">Email</a><button class="btn alt sm" data-copy>Salin</button><details><summary class="muted">lihat pesan</summary><p class="preview">'+esc(msg)+'</p></details></div>':'');
+        var cb=row.querySelector('input'); cb.onchange=function(){ post({action:'step',id:st.id,step:s.k,done:cb.checked}).then(function(r){ if(!r.ok){alert(r.error);cb.checked=!cb.checked;return;} st.onboarding=r.onboarding; draw(); }); };
+        var cp=row.querySelector('[data-copy]'); if(cp) cp.onclick=function(){ navigator.clipboard.writeText(msg).then(function(){cp.textContent='Tersalin ✓'; setTimeout(function(){cp.textContent='Salin';},1500);}); };
+        d.appendChild(row);
+      });
+      d.querySelector('[data-wa]').onclick=function(){ var v=d.querySelector('.wa input').value; post({action:'wa',id:st.id,wa:v}).then(function(r){ if(!r.ok) return alert(r.error); st.wa=r.wa; open[st.id]=true; draw(); }); };
+      L.appendChild(d);
+    });
+  }
+  function drawTpl(){
+    var T=$('tpls'); T.innerHTML='';
+    data.templates.forEach(function(t){
+      var b=document.createElement('div'); b.className='tpl';
+      b.innerHTML='<input value="'+esc(t.title)+'"><textarea>'+esc(t.body)+'</textarea><div><button class="btn sm">Simpan template</button> <span class="muted"></span></div>';
+      b.querySelector('button').onclick=function(){ var m=b.querySelector('span'); post({action:'template_save',key:t.key,title:b.querySelector('input').value,body:b.querySelector('textarea').value}).then(function(r){ m.textContent=r.ok?'Tersimpan ✓':r.error; if(r.ok){ t.title=b.querySelector('input').value; t.body=b.querySelector('textarea').value; draw(); } }); };
+      T.appendChild(b);
+    });
+  }
+  $('hideDone').onchange=draw;
+  load();
+})();
+</script>
+</body>
+</html>

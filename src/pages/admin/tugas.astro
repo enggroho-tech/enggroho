@@ -1,0 +1,123 @@
+---
+import { isValidToken, getTokenFromCookies } from "../../utils/auth";
+const token = getTokenFromCookies(Astro.request.headers.get("cookie") || "");
+if (!(await isValidToken(token))) return Astro.redirect("/admin");
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Template Tugas · Enggroho</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Poppins:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="/practice/app.css?v=3" />
+  <style>
+    .wrap{max-width:1000px}
+    section.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+    h3{font-family:var(--display);font-weight:800;margin:0 0 10px;font-size:18px}
+    .muted{color:var(--mute);font-size:13px}
+    .stu{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+    .stu > summary{cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
+    .stu > summary::-webkit-details-marker{display:none}
+    .bar2{flex:1;min-width:120px;height:8px;border-radius:6px;background:var(--line);overflow:hidden}
+    .bar2 i{display:block;height:100%;background:var(--good)}
+    .tabs2{display:flex;gap:6px;margin:6px 0 10px}
+    .tabs2 button[aria-pressed=true]{background:var(--accent);color:#fff}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{font-family:var(--display);font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
+    td input,td textarea,.f input,.f select{font:inherit;width:100%;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+    td textarea{min-height:38px}
+    td.m{width:70px} td.m input{width:60px}
+    .scroll{overflow-x:auto}
+    .mt{background:var(--pill);font-family:var(--display);font-weight:800}
+    .f{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .f > *{flex:1;min-width:140px}
+    .who2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:8px 0}
+    #paste{min-height:120px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><img src="/practice/logo.png" alt="Enggroho" /><span class="who"><a class="btn alt sm" href="/admin/practice">← Admin Practice</a></span></header>
+  <h1>Template <em>tugas</em></h1>
+  <p class="lead">Isi sekali daftar tugas tiap pertemuan, lalu berikan ke murid dengan satu klik. Tugas langsung muncul di tab "Tasks" murid.</p>
+  <div class="tabs2" id="cyc"></div>
+
+  <section class="box">
+    <h3>1. Tempel dari Excel / Google Sheets</h3>
+    <p class="muted">Salin 4 kolom dengan urutan <b>Pertemuan | Judul tugas | Link | Keterangan</b> (Link & Keterangan boleh kosong), lalu tempel di sini. Satu baris = satu tugas; satu pertemuan boleh punya beberapa tugas. Baris judul kolom otomatis dilewati.</p>
+    <textarea id="paste" placeholder="1	Record a 1-minute self-introduction		Upload ke folder Drive&#10;1	Kerjakan Practice Session 1	https://www.enggroho.id/practice&#10;2	Tulis 5 kalimat Simple Present"></textarea>
+    <div class="f" style="margin-top:8px"><label class="muted" style="flex:none"><input type="checkbox" id="replace" style="width:auto"> Ganti semua template cycle ini</label><span id="pv" class="muted"></span><button class="btn" id="imp" style="flex:none">Impor</button></div>
+  </section>
+
+  <section class="box">
+    <h3>2. Daftar tugas per pertemuan</h3>
+    <div class="scroll"><table><thead><tr><th>Pert.</th><th>Judul tugas</th><th>Link</th><th>Keterangan</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="f" style="margin-top:10px"><input id="nm" type="number" min="1" placeholder="Pertemuan" style="flex:0 0 110px"><input id="nt" placeholder="Judul tugas baru"><input id="nu" placeholder="Link (opsional)"><input id="nb" placeholder="Keterangan (opsional)"><button class="btn" id="add" style="flex:none">Tambah</button></div>
+  </section>
+
+  <section class="box">
+    <h3>3. Berikan ke murid</h3>
+    <div class="f"><select id="am"></select><label class="muted" style="flex:none">Tenggat</label><input id="ad" type="date" style="flex:0 0 170px"></div>
+    <div class="who2" id="aw"></div>
+    <div class="f"><span class="muted" id="amsg"></span><button class="btn" id="give" style="flex:none">Berikan tugas</button></div>
+  </section>
+</div>
+<script is:inline>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function post(b){return fetch('/api/practice/tugas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json();});}
+  var data, cycle=1;
+  function load(){ fetch('/api/practice/tugas').then(function(r){ if(r.status===401) location.href='/admin'; return r.json(); }).then(function(j){ data=j; draw(); }); }
+  function parse(){
+    return $('paste').value.split(/\r?\n/).map(function(l){ var c=l.split('\t'); if(c.length<2) c=l.split(';'); return {meeting:(c[0]||'').replace(/[^\d]/g,''),title:(c[1]||'').trim(),url:(c[2]||'').trim(),body:(c[3]||'').trim()}; })
+      .filter(function(r){return r.meeting && r.title;});
+  }
+  $('paste').oninput=function(){ var r=parse(); $('pv').textContent=r.length?r.length+' tugas terbaca, '+new Set(r.map(function(x){return x.meeting;})).size+' pertemuan':''; };
+  $('imp').onclick=function(){ var rows=parse(); if(!rows.length) return alert('Belum ada baris yang terbaca. Pastikan kolom 1 = nomor pertemuan dan kolom 2 = judul.');
+    if($('replace').checked && !confirm('Semua template tugas Cycle '+cycle+' akan diganti dengan '+rows.length+' baris ini. Lanjut?')) return;
+    post({action:'import',cycle:cycle,rows:rows,replace:$('replace').checked}).then(function(r){ if(!r.ok) return alert(r.error); $('paste').value=''; $('pv').textContent=r.count+' tugas diimpor ✓'; load(); }); };
+  function draw(){
+    $('cyc').innerHTML=[1,2,3].map(function(c){return '<button class="btn alt sm" aria-pressed="'+(c===cycle)+'" data-c="'+c+'">Cycle '+c+'</button>';}).join('');
+    $('cyc').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ cycle=+b.dataset.c; draw(); }; });
+    var T=data.templates.filter(function(t){return t.cycle===cycle;}), tb=$('rows'); tb.innerHTML=''; var last=null;
+    if(!T.length) tb.innerHTML='<tr><td colspan="5" class="muted">Belum ada tugas untuk Cycle '+cycle+'. Tempel dari Sheets di atas, atau tambah satu per satu di bawah.</td></tr>';
+    T.forEach(function(t){
+      if(t.meeting!==last){ last=t.meeting; tb.insertAdjacentHTML('beforeend','<tr><td colspan="5" class="mt">Pertemuan '+t.meeting+'</td></tr>'); }
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td class="m"><input type="number" min="1" value="'+t.meeting+'"></td><td><input value="'+esc(t.title)+'"></td><td><input value="'+esc(t.url||'')+'" placeholder="https://"></td><td><textarea>'+esc(t.body||'')+'</textarea></td><td><div class="acts" style="display:flex;gap:4px"><button class="btn alt sm" data-s>Simpan</button><button class="btn alt sm" data-d>Hapus</button></div></td>';
+      var f=tr.querySelectorAll('input,textarea');
+      tr.querySelector('[data-s]').onclick=function(){ post({action:'save',id:t.id,cycle:cycle,meeting:f[0].value,title:f[1].value,url:f[2].value,body:f[3].value}).then(function(r){ if(!r.ok) return alert(r.error); load(); }); };
+      tr.querySelector('[data-d]').onclick=function(){ if(confirm('Hapus tugas "'+t.title+'" dari template?')) post({action:'delete',id:t.id}).then(load); };
+      tb.appendChild(tr);
+    });
+    var ms=[...new Set(T.map(function(t){return t.meeting;}))], keep=$('am').value;
+    $('am').innerHTML=ms.length?ms.map(function(m){ var n=T.filter(function(t){return t.meeting===m;}).length; return '<option value="'+m+'">Pertemuan '+m+' ('+n+' tugas)</option>';}).join(''):'<option value="">Belum ada pertemuan</option>';
+    if(ms.indexOf(+keep)>=0) $('am').value=keep;
+    drawWho();
+  }
+  function drawWho(){
+    var m=+$('am').value, S=data.students.filter(function(s){return s.active && (s.cycles||[]).indexOf(cycle)>=0;});
+    $('aw').innerHTML=S.length?'<label><input type="checkbox" id="all"> <b>Semua murid Cycle '+cycle+'</b></label>'+S.map(function(s){
+      var got=data.given.some(function(g){return g.student_id===s.id&&g.cycle===cycle&&g.meeting===m;});
+      return '<label><input type="checkbox" data-id="'+s.id+'"> '+esc(s.name)+(got?' <span class="muted">(sudah)</span>':'')+'</label>';}).join(''):'<span class="muted">Belum ada murid aktif di Cycle '+cycle+'. Atur cycle murid di Admin Practice.</span>';
+    var all=$('all'); if(all) all.onchange=function(){ $('aw').querySelectorAll('[data-id]').forEach(function(c){c.checked=all.checked;}); };
+  }
+  $('am').onchange=drawWho;
+  $('add').onclick=function(){ post({action:'save',cycle:cycle,meeting:$('nm').value,title:$('nt').value,url:$('nu').value,body:$('nb').value}).then(function(r){ if(!r.ok) return alert(r.error); $('nt').value=$('nu').value=$('nb').value=''; load(); }); };
+  $('give').onclick=function(){
+    var ids=[].slice.call($('aw').querySelectorAll('[data-id]:checked')).map(function(c){return c.dataset.id;});
+    post({action:'assign',cycle:cycle,meeting:$('am').value,due:$('ad').value,student_ids:ids}).then(function(r){
+      $('amsg').textContent=r.ok?(r.count?r.count+' tugas diberikan ✓ (yang sudah pernah diberikan dilewati)':'Semua murid terpilih sudah punya tugas pertemuan ini.'):r.error; if(r.ok) load(); });
+  };
+  load();
+})();
+</script>
+</body>
+</html>

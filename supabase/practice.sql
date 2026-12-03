@@ -92,3 +92,51 @@ create table if not exists practice_feedback (
 alter table practice_items enable row level security;
 alter table practice_task_done enable row level security;
 alter table practice_feedback enable row level security;
+-- Alur murid baru (2026-12-04): nomor WA, centang tiap langkah, template pesan yang bisa diedit.
+alter table practice_students add column if not exists wa text;
+alter table practice_students add column if not exists onboarding jsonb not null default '{}';
+
+create table if not exists practice_templates (
+  key text primary key,
+  title text not null,
+  body text not null,
+  ord int not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table practice_templates enable row level security;
+
+insert into practice_templates (key, title, body, ord) values
+('bayar', 'Konfirmasi pembayaran', 'Halo {nama}, terima kasih! Pembayaran untuk Cycle {cycle} Enggroho Private English Course sudah kami terima. Akun belajar kamu sedang kami siapkan, ditunggu ya. 🙏', 1),
+('sambutan', 'Selamat datang + akun', 'Halo {nama}! 👋 Selamat bergabung di Enggroho Private English Course.
+
+Akun latihan kamu sudah aktif:
+🔗 {link}
+📧 Email: {email}
+🔑 Password: {password}
+
+Kamu juga bisa klik "Continue with Google" kalau email di atas adalah Gmail kamu.
+Di sana ada latihan soal, materi, tugas, jadwal, dan feedback dari guru. Sampai ketemu di kelas! 🚀', 2),
+('jadwal', 'Jadwal kelas', 'Halo {nama}, ini jadwal kelas kamu untuk Cycle {cycle}:
+📅 {jadwal}
+
+Jadwal ini juga bisa dibuka kapan saja dari menu "My schedule" di {link}. Kalau ada yang perlu diubah, kabari kami ya.', 3),
+('kelas1', 'Pengingat kelas pertama', 'Halo {nama}, pengingat ya: kelas pertama kamu sebentar lagi. Siapkan mic/headset dan tempat yang tenang. Sebelum kelas, coba kerjakan Session 1 di {link} (15 soal, sekitar 10 menit). See you! 😊', 4),
+('feedback1', 'Feedback kelas pertama', 'Halo {nama}, terima kasih untuk kelas pertamanya! Feedback dari guru sudah ada di menu "Feedback" di {link}. Jangan lupa lanjut latihan, sesi berikutnya terbuka setelah skor kamu minimal 60%. 💪', 5),
+('cycle', 'Daftar cycle berikutnya', 'Halo {nama}, Cycle {cycle} kamu hampir selesai. 🎉 Progress kamu bisa dilihat di {link}.
+Pendaftaran cycle berikutnya sudah dibuka. Mau lanjut? Balas pesan ini dan kami kirimkan detailnya.', 6)
+on conflict (key) do nothing;
+
+-- Template tugas per pertemuan (2026-12-04)
+create table if not exists practice_task_templates (
+  id bigserial primary key,
+  cycle int not null default 1,
+  meeting int not null,
+  title text not null,
+  url text,
+  body text,
+  ord int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists practice_task_templates_cm on practice_task_templates(cycle, meeting);
+alter table practice_task_templates enable row level security;
+alter table practice_items add column if not exists meeting int;
