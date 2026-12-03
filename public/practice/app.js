@@ -96,7 +96,18 @@ function showScript(btn,text){
   var d=document.createElement('p'); d.className='script';
   d.innerHTML='<b>Audio is not available here.</b> Ask someone to read the script aloud:<br><i>'+text+'</i>';
   btn.after(d);}
-function speak(text,lang,btn){
+var player=null;
+function speak(text,lang,btn,file){
+  try{speechSynthesis.cancel();}catch(e){}
+  if(file){
+    if(player){player.pause();}
+    player=new Audio('/practice/audio/'+file);
+    player.play().catch(function(){ttsSpeak(text,lang,btn);});
+    return;
+  }
+  ttsSpeak(text,lang,btn);
+}
+function ttsSpeak(text,lang,btn){
   var synth=window.speechSynthesis;
   if(!synth||typeof SpeechSynthesisUtterance==='undefined'){showScript(btn,text);return;}
   try{
@@ -109,6 +120,7 @@ function speak(text,lang,btn){
 }
 function newSet(){
   try{speechSynthesis.cancel();}catch(e){}
+  if(player){player.pause();}
   var my=++gen; attempt=null; state={}; pending=[]; $('done').hidden=true;
   var go=function(){ if(my!==gen) return; items=draw(banks[cur.id]); render(); };
   if(banks[cur.id]) return go();
@@ -128,7 +140,7 @@ function render(){
     var c=document.createElement('section'); c.className='q'; c.id='q'+(i+1);
     c.innerHTML='<div class="meta"><b>Question '+(i+1)+'</b><span class="type">'+(q.audio?'Listening':typeName(q.t))+'</span></div>'+(q.q?'<p class="stem">'+q.q+'</p>':'');
     if(q.audio){var pb=document.createElement('button'); pb.type='button'; pb.className='btn alt'; pb.style.marginBottom='10px'; pb.textContent='▶ Play audio';
-      pb.addEventListener('click',function(){speak(q.audio,q.voice,pb);}); c.appendChild(pb);}
+      pb.addEventListener('click',function(){speak(q.audio,q.voice,pb,q.audio_file);}); c.appendChild(pb);}
     if(q.t==='mc'){
       var o=document.createElement('div'); o.className='opts';
       q.o.forEach(function(t,j){var b=document.createElement('button'); b.type='button'; b.className='opt';
