@@ -9,7 +9,7 @@ interface Props {
 	title?: string;
 }
 
-const { title = "Enggroho - Creative English for Professionals" } = Astro.props;
+const { title = "Enggroho | Private English Coaching for Career Growth" } = Astro.props;
 ---
 
 <!doctype html>
@@ -29,16 +29,17 @@ const { title = "Enggroho - Creative English for Professionals" } = Astro.props;
 
 		<!-- Favicon -->
 		<link rel="icon" type="image/png" href="/favicon.png" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
 		<!-- SEO & Social Meta Tags -->
-		<meta name="description" content="Enggroho - Creative English for Professionals. Elevate your global career with professional English mastery." />
-		<meta property="og:title" content="Enggroho - Creative English for Professionals" />
+		<meta name="description" content="Private 1-on-1 English coaching for Indonesian professionals: meetings, presentations, interviews. Your growth partner." />
+		<meta property="og:title" content="Enggroho | Private English Coaching for Career Growth" />
 		<meta property="og:description" content="Transformasi cara Anda berkomunikasi. Kami tidak sekadar mengajarkan bahasa, kami membantu Anda membangun karakter profesional di kancah internasional." />
-		<meta property="og:image" content={images.og || "/og-image.png"} />
-		<meta property="og:url" content="https://enggroho.com" />
+		<meta property="og:image" content={images.og || "https://enggroho.id/og-image.png"} />
+		<meta property="og:url" content="https://enggroho.id" />
 		<meta property="og:type" content="website" />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:image" content={images.og || "/og-image.png"} />
+		<meta name="twitter:image" content={images.og || "https://enggroho.id/og-image.png"} />
 
 		<link
 			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
