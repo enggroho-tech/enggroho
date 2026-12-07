@@ -4,7 +4,7 @@ import { loadTranslationsAsync, loadImagesAsync } from "../utils/translations";
 
 const translations = await loadTranslationsAsync();
 const images = await loadImagesAsync();
-const ogImage = images.og?.startsWith("http") ? images.og : "https://enggroho.id/og-image.jpg";
+const ogImage = images.og?.startsWith("http") ? images.og : "https://www.enggroho.id/og-image.jpg";
 
 interface Props {
 	title?: string;
@@ -37,7 +37,7 @@ const { title = "Enggroho | Private English Coaching for Career Growth" } = Astr
 		<meta property="og:title" content="Enggroho | Private English Coaching for Career Growth" />
 		<meta property="og:description" content="Transformasi cara Anda berkomunikasi. Kami tidak sekadar mengajarkan bahasa, kami membantu Anda membangun karakter profesional di kancah internasional." />
 		<meta property="og:image" content={ogImage} />
-		<meta property="og:url" content="https://enggroho.id" />
+		<meta property="og:url" content="https://www.enggroho.id" />
 		<meta property="og:type" content="website" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content={ogImage} />
