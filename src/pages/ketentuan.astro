@@ -1,0 +1,37 @@
+---
+import TermsBody from "../components/TermsBody.astro";
+const lang = Astro.url.searchParams.get("lang") === "en" ? "en" : "id";
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{lang === "id" ? "Syarat & Ketentuan Klien" : "Client Terms & Conditions"} · Enggroho</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <style>
+    body{font-family:Segoe UI,Arial,sans-serif;background:#fdf4e0;color:#222;margin:0;line-height:1.65}
+    .wrap{max-width:780px;margin:0 auto;padding:28px 18px 60px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #f07a24;padding-bottom:12px;margin-bottom:18px}
+    .top img{height:54px}
+    .lang a{display:inline-block;padding:6px 12px;border-radius:999px;border:1.5px solid #f07a24;color:#c2570c;text-decoration:none;font-weight:700;font-size:13px;margin-left:4px}
+    .lang a.on{background:#f07a24;color:#fff}
+    .terms h2{font-size:26px;margin:0 0 4px}
+    .terms h3{font-size:17px;margin:22px 0 6px;color:#c2570c}
+    .terms ol,.terms ul{padding-left:22px;margin:4px 0}
+    .terms li{margin:4px 0}
+    .tver,.tnote{color:#777;font-size:13px}
+    .foot{margin-top:30px;font-size:13px;color:#777;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/"><img src="/logo.png" alt="Enggroho" /></a>
+      <span class="lang"><a href="?lang=id" class={lang === "id" ? "on" : ""}>Indonesia</a><a href="?lang=en" class={lang === "en" ? "on" : ""}>English</a></span>
+    </div>
+    <TermsBody lang={lang} />
+    <p class="foot">{lang === "id" ? "Persetujuan dilakukan secara elektronik di" : "Acceptance is given electronically in"} <a href="/practice">Enggroho Practice</a>. · <a href="/privacy">Privacy Policy</a></p>
+  </div>
+</body>
+</html>

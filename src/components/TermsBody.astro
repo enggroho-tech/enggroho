@@ -1,0 +1,26 @@
+---
+import { TERMS, TERMS_VERSION, TERMS_DATE, type TermsLang } from "../data/terms";
+interface Props { lang: TermsLang; showPromo?: boolean }
+const { lang, showPromo = true } = Astro.props;
+const t = TERMS[lang];
+const d = new Date(TERMS_DATE + "T00:00:00").toLocaleDateString(lang === "id" ? "id-ID" : "en-US", { day: "numeric", month: "long", year: "numeric" });
+---
+<div class="terms" lang={lang}>
+  <h2>{t.title}</h2>
+  <p class="tver">{lang === "id" ? "Versi" : "Version"} {TERMS_VERSION} · {lang === "id" ? "berlaku sejak" : "effective"} {d}</p>
+  <p>{t.intro}</p>
+  {t.sections.map((s) => (
+    <section>
+      <h3>{s.title}</h3>
+      <ol>{s.items.map((i) => <li>{i}</li>)}</ol>
+    </section>
+  ))}
+  {showPromo && (
+    <section>
+      <h3>{t.promoTitle}</h3>
+      <p>{t.promoIntro}</p>
+      <ul>{Object.values(t.promo).map((p) => <li>{p}</li>)}</ul>
+      <p class="tnote">{t.promoNote}</p>
+    </section>
+  )}
+</div>

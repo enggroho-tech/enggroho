@@ -1,0 +1,87 @@
+---
+import { supabase } from "../../utils/supabase";
+
+const code = String(Astro.params.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+const lang = Astro.url.searchParams.get("lang") === "en" ? "en" : "id";
+let first = "";
+let valid = false;
+if (code) {
+  try {
+    const { data } = await supabase.from("crm_contacts").select("name").eq("referral_code", code).maybeSingle();
+    if (data) { valid = true; first = String(data.name || "").trim().split(/\s+/)[0]; }
+  } catch {}
+}
+if (!valid) return Astro.redirect("/", 302);
+Astro.response.headers.set("Cache-Control", "no-store");
+
+const T = {
+  id: {
+    kick: "Undangan dari " + first,
+    h1: "Temanmu merekomendasikan Enggroho",
+    p: `${first} sedang belajar English 1-on-1 di Enggroho untuk kariernya, dan mengajakmu ikut. Kamu dapat potongan 10% untuk cycle pertama.`,
+    b: ["Coaching privat 1-on-1 untuk meeting, presentasi, interview, dan klien global", "Kurikulum disesuaikan dengan pekerjaanmu", "Konsultasi gratis dulu, tanpa komitmen"],
+    cta: "Konsultasi gratis via WhatsApp",
+    code: "Kode referral kamu",
+    note: "Kode otomatis ikut di pesan WhatsApp. Kalau jadwal sedang penuh, kamu masuk daftar tunggu sesuai urutan dan potonganmu tetap berlaku.",
+    wa: `Halo Enggroho, saya diajak ${first} (kode referral: ${code}). Saya ingin konsultasi gratis.`,
+    more: "Lihat website Enggroho",
+    terms: "Syarat & ketentuan",
+  },
+  en: {
+    kick: "An invite from " + first,
+    h1: "Your friend recommends Enggroho",
+    p: `${first} is doing 1-on-1 English coaching with Enggroho for their career, and invited you to join. You get 10% off your first cycle.`,
+    b: ["Private 1-on-1 coaching for meetings, presentations, interviews, and global clients", "A curriculum built around your job", "Start with a free consultation, no commitment"],
+    cta: "Free consultation on WhatsApp",
+    code: "Your referral code",
+    note: "The code is added to your WhatsApp message automatically. If we're fully booked, you'll join the waiting list in order and keep your discount.",
+    wa: `Hi Enggroho, I was invited by ${first} (referral code: ${code}). I'd like a free consultation.`,
+    more: "Visit the Enggroho website",
+    terms: "Terms & conditions",
+  },
+}[lang];
+const wa = `https://wa.me/6287736696629?text=${encodeURIComponent(T.wa)}`;
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>{T.h1} · Enggroho</title>
+  <meta property="og:title" content={`${T.h1} · Enggroho`} />
+  <meta property="og:description" content={T.p} />
+  <meta property="og:image" content="https://www.enggroho.id/og-image.jpg" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <style>
+    body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#fdf4e0;color:#1d2440;line-height:1.6}
+    .wrap{max-width:620px;margin:0 auto;padding:28px 20px 60px}
+    .top{display:flex;justify-content:space-between;align-items:center}
+    .top img{height:52px}
+    .lang a{font-size:13px;font-weight:700;color:#c2570c;margin-left:10px;text-decoration:none}
+    .lang a.on{text-decoration:underline}
+    .kick{display:inline-block;margin-top:26px;background:#fff1e3;color:#c2570c;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px}
+    h1{font-family:Georgia,serif;font-size:34px;line-height:1.15;margin:12px 0}
+    ul{padding-left:20px}
+    .cta{display:block;text-align:center;background:#25d366;color:#fff;font-weight:800;font-size:18px;padding:16px;border-radius:14px;text-decoration:none;margin:22px 0 10px}
+    .code{background:#fff;border:1.5px dashed #f07a24;border-radius:12px;padding:12px;text-align:center}
+    .code b{display:block;font-size:26px;letter-spacing:3px;color:#c2570c}
+    .note,.foot{font-size:13px;color:#666}
+    .foot{margin-top:28px;text-align:center}
+    .foot a{color:#c2570c}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top"><a href="/"><img src="/logo.png" alt="Enggroho" /></a><span class="lang"><a href="?lang=id" class={lang === "id" ? "on" : ""}>ID</a><a href="?lang=en" class={lang === "en" ? "on" : ""}>EN</a></span></div>
+    <span class="kick">{T.kick}</span>
+    <h1>{T.h1}</h1>
+    <p>{T.p}</p>
+    <ul>{T.b.map((x) => <li>{x}</li>)}</ul>
+    <a class="cta" href={wa} target="_blank" rel="noopener">{T.cta}</a>
+    <div class="code">{T.code}<b>{code}</b></div>
+    <p class="note">{T.note}</p>
+    <p class="foot"><a href="/">{T.more}</a> · <a href={`/ketentuan${lang === "en" ? "?lang=en" : ""}`}>{T.terms}</a></p>
+  </div>
+</body>
+</html>

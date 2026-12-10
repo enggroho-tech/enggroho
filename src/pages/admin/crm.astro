@@ -32,7 +32,7 @@ Astro.response.headers.set("Cache-Control", "no-store");
     .acts{display:flex;gap:4px;flex-wrap:wrap}
     .msg{margin:8px 0 0;font-size:14px;min-height:1em}
     .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--line)}
-    .st-lead{background:#e8eefc}.st-konsultasi{background:#fff3cd}.st-aktif{background:#d9f2e1}.st-alumni{background:#ece6fb}.st-batal{background:#eee;color:#888}
+    .st-lead{background:#e8eefc}.st-konsultasi{background:#fff3cd}.st-antri{background:#ffe1c7}.st-aktif{background:#d9f2e1}.st-alumni{background:#ece6fb}.st-batal{background:#eee;color:#888}
     .iv-draft{background:#eee}.iv-terkirim{background:#fff3cd}.iv-lunas{background:#d9f2e1}.iv-batal{background:#eee;color:#888}
     .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
     .stat{border:1.5px solid var(--line);border-radius:12px;padding:10px}
@@ -68,13 +68,14 @@ Astro.response.headers.set("Cache-Control", "no-store");
         <input name="company" placeholder="Perusahaan / kota" />
         <input name="source" placeholder="Sumber (IG, web, teman…)" list="sources" />
         <select name="stage">
-          <option value="lead">Lead</option><option value="konsultasi">Konsultasi</option><option value="aktif">Aktif</option><option value="alumni">Alumni</option><option value="batal">Batal</option>
+          <option value="lead">Lead</option><option value="konsultasi">Konsultasi</option><option value="antri">Antri (waiting list)</option><option value="aktif">Aktif</option><option value="alumni">Alumni</option><option value="batal">Batal</option>
         </select>
         <input name="referred_code" placeholder="Kode referral teman (kalau diajak)" />
         <select name="reward_pref" title="Hadiah kalau dia mengajak teman">
           <option value="sesi">Hadiah ajak teman: sesi gratis</option><option value="diskon">Hadiah ajak teman: diskon cycle</option><option value="komisi">Hadiah ajak teman: komisi uang</option>
         </select>
         <label class="small">Follow up berikutnya<input name="next_follow_up" type="date" /></label>
+        <label class="small">Perkiraan mulai (waiting list)<input name="est_start" type="date" /></label>
         <textarea name="notes" placeholder="Catatan (tujuan belajar, jadwal, dll)"></textarea>
       </div>
       <datalist id="sources"><option>Instagram</option><option>Web</option><option>Teman / referral</option><option>LinkedIn</option><option>TikTok</option><option>WhatsApp</option></datalist>
@@ -126,7 +127,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const rp = (n) => (n < 0 ? "− " : "") + "Rp " + Math.abs(n).toLocaleString("id-ID");
 const tgl = (d) => (d ? d.split("-").reverse().join("/") : "");
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-const STAGE = { lead: "Lead", konsultasi: "Konsultasi", aktif: "Aktif", alumni: "Alumni", batal: "Batal" };
+const STAGE = { lead: "Lead", konsultasi: "Konsultasi", antri: "Antri", aktif: "Aktif", alumni: "Alumni", batal: "Batal" };
 let D = { contacts: [], invoices: [], rewards: [], referral: {} };
 let stageFilter = "";
 
@@ -137,6 +138,7 @@ async function api(body) {
   return j;
 }
 const byId = (id) => D.contacts.find((c) => c.id === id);
+const sig = (c) => { const a = c.email && D.signed && D.signed[c.email.toLowerCase()]; return a ? `<br><span class="small">✍ TTD ${tgl(a.signed_at.slice(0, 10))}${a.promo && (a.promo.testimoni || a.promo.identitas || a.promo.pencapaian) ? " · izin promo" : ""}</span>` : ""; };
 
 async function load() {
   try {
@@ -158,18 +160,20 @@ function render() {
   const fu = cs.filter((c) => c.next_follow_up && c.next_follow_up <= today() && c.stage !== "batal").length;
   const pend = D.rewards.filter((r) => r.status === "tertunda").length;
   $("#stats").innerHTML = [
-    [count("lead"), "Lead"], [count("konsultasi"), "Konsultasi"], [count("aktif"), "Murid aktif"], [count("alumni"), "Alumni"],
+    [count("lead"), "Lead"], [count("konsultasi"), "Konsultasi"], [count("antri"), "Waiting list"], [count("aktif"), "Murid aktif"], [count("alumni"), "Alumni"],
     [fu, "Perlu follow up hari ini"], [rp(unpaid), "Belum dibayar"], [rp(paidMonth), "Lunas bulan ini"], [pend, "Hadiah referral tertunda"],
   ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
 
   $("#filter").innerHTML = [["", "Semua"], ...Object.entries(STAGE)].map(([k, l]) => `<button class="btn alt sm ${stageFilter === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("");
-  const list = cs.filter((c) => !stageFilter || c.stage === stageFilter);
+  const queue = cs.filter((c) => c.stage === "antri").sort((a, b) => (a.queued_at || "").localeCompare(b.queued_at || ""));
+  let list = cs.filter((c) => !stageFilter || c.stage === stageFilter);
+  if (stageFilter === "antri") list = queue;
   $("#contacts").innerHTML = list.length ? list.map((c) => {
     const ref = c.referred_by ? byId(c.referred_by) : null;
     const wa = c.phone ? `<a href="https://wa.me/${esc(c.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener">WA</a>` : "";
     const due = c.next_follow_up && c.next_follow_up <= today() && c.stage !== "batal";
     return `<tr><td><b>${esc(c.name)}</b>${c.company ? `<br><span class="small">${esc(c.company)}</span>` : ""}${c.notes ? `<br><span class="small">${esc(c.notes).slice(0, 120)}</span>` : ""}</td>
-      <td><span class="pill st-${c.stage}">${STAGE[c.stage]}</span></td><td>${esc(c.profession)}</td>
+      <td><span class="pill st-${c.stage}">${STAGE[c.stage]}${c.stage === "antri" ? " #" + (queue.indexOf(c) + 1) : ""}</span>${c.est_start ? `<br><span class="small">mulai ±${tgl(c.est_start)}</span>` : ""}${sig(c)}</td><td>${esc(c.profession)}</td>
       <td>${wa} ${c.email ? `<br><span class="small">${esc(c.email)}</span>` : ""}</td>
       <td><code>${esc(c.referral_code)}</code><br><span class="small">hadiah: ${esc(c.reward_pref)}</span></td>
       <td>${ref ? esc(ref.name) : ""}</td>
@@ -207,7 +211,7 @@ function fillForm(c) {
   cf.reset();
   $("#cTitle").textContent = c ? "Edit kontak" : "Tambah kontak";
   if (!c) { cf.id.value = ""; return; }
-  for (const k of ["id", "name", "phone", "email", "profession", "company", "source", "stage", "reward_pref", "next_follow_up", "notes"]) if (cf[k]) cf[k].value = c[k] ?? "";
+  for (const k of ["id", "name", "phone", "email", "profession", "company", "source", "stage", "reward_pref", "next_follow_up", "est_start", "notes"]) if (cf[k]) cf[k].value = c[k] ?? "";
   const ref = c.referred_by ? byId(c.referred_by) : null;
   cf.referred_code.value = ref ? ref.referral_code : "";
   cf.scrollIntoView({ behavior: "smooth" });

@@ -12,7 +12,7 @@ export const REFERRAL = {
   rewardCommissionPct: 10, // hadiah "komisi": 10% dari pembayaran teman, dibayar tunai
 };
 
-const STAGES = ["lead", "konsultasi", "aktif", "alumni", "batal"];
+const STAGES = ["lead", "konsultasi", "antri", "aktif", "alumni", "batal"];
 const REWARDS = ["sesi", "diskon", "komisi"];
 const STATUSES = ["draft", "terkirim", "lunas", "batal"];
 
@@ -55,7 +55,17 @@ export const GET: APIRoute = async ({ request }) => {
   ]);
   const err = c.error || i.error || r.error;
   if (err) return json({ error: "Tabel CRM belum ada. Jalankan supabase/crm.sql di Supabase.", detail: err.message }, 500);
-  return json({ contacts: c.data, invoices: i.data, rewards: r.data, referral: REFERRAL });
+  // Status tanda tangan ketentuan (dicocokkan lewat email murid Practice).
+  const signed: Record<string, any> = {};
+  try {
+    const [{ data: st }, { data: ag }] = await Promise.all([
+      supabase.from("practice_students").select("id,email"),
+      supabase.from("practice_agreements").select("student_id,version,signed_name,signed_at,promo"),
+    ]);
+    const byStudent = new Map((st || []).map((x: any) => [x.id, String(x.email).toLowerCase()]));
+    (ag || []).forEach((a: any) => { const e = byStudent.get(a.student_id); if (e) signed[e] = a; });
+  } catch {}
+  return json({ contacts: c.data, invoices: i.data, rewards: r.data, referral: REFERRAL, signed });
 };
 
 export const POST: APIRoute = async ({ request }) => {
@@ -76,6 +86,7 @@ export const POST: APIRoute = async ({ request }) => {
       stage: STAGES.includes(b.stage) ? b.stage : "lead",
       reward_pref: REWARDS.includes(b.reward_pref) ? b.reward_pref : "sesi",
       next_follow_up: isDate(b.next_follow_up) ? b.next_follow_up : null,
+      est_start: isDate(b.est_start) ? b.est_start : null,
       notes: opt(b.notes, 2000),
       updated_at: new Date().toISOString(),
     };
@@ -88,6 +99,13 @@ export const POST: APIRoute = async ({ request }) => {
       row.referred_by = ref.id;
     } else if (b.referred_code === "") {
       row.referred_by = null;
+    }
+    // Masuk antrean: catat waktu masuk (urutan waiting list).
+    if (row.stage === "antri") {
+      const { data: prev } = b.id ? await supabase.from("crm_contacts").select("stage,queued_at").eq("id", b.id).maybeSingle() : { data: null };
+      row.queued_at = prev?.stage === "antri" && prev.queued_at ? prev.queued_at : new Date().toISOString();
+    } else {
+      row.queued_at = null;
     }
     if (b.id) {
       const { error } = await supabase.from("crm_contacts").update(row).eq("id", b.id);

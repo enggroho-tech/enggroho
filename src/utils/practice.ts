@@ -133,7 +133,10 @@ export async function dashData(student: Student, sessions: SessionAccess[]) {
   const level = avgBest === null ? "Not started" : avgBest >= 85 ? "Strong" : avgBest >= 70 ? "Competent" : avgBest >= 55 ? "Developing" : "Building";
   const open = sessions.filter((s) => s.status === "open");
   const next = open.find((s) => s.best === null || s.best < PASS) || null;
+  const [agreement, referral] = await Promise.all([agreementOf(student.id), referralOf(student)]);
   return {
+    agreement,
+    referral,
     schedule: row?.schedule_url || null,
     materi: list.filter((i: any) => i.kind === "materi"),
     tugas: list.filter((i: any) => i.kind === "tugas").map((i: any) => ({ ...i, done: doneSet.has(i.id) })),
@@ -141,4 +144,57 @@ export async function dashData(student: Student, sessions: SessionAccess[]) {
     stats: { passed, sessions: sessions.length, tried: tried.length, avgBest, accuracy, level, answered: total, attempts: (atts || []).length,
       next: next ? { id: next.id, num: next.num, title: next.title } : null },
   };
+}
+
+// ── Persetujuan ketentuan & referral ─────────────────────────────────────────
+import { TERMS_VERSION } from "../data/terms";
+import { randomBytes } from "node:crypto";
+
+export async function agreementOf(studentId: string) {
+  const { data } = await supabase.from("practice_agreements").select("version,lang,signed_name,promo,signed_at")
+    .eq("student_id", studentId).eq("version", TERMS_VERSION).maybeSingle();
+  return data || null;
+}
+
+function refCode(name: string) {
+  const base = name.normalize("NFD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 6) || "ENG";
+  return base + randomBytes(2).toString("hex").toUpperCase();
+}
+
+/** Kontak CRM milik murid (dicocokkan lewat email); dibuat otomatis bila belum ada. */
+export async function crmContactOf(student: Student) {
+  const email = student.email.toLowerCase();
+  const { data: found } = await supabase.from("crm_contacts").select("id,referral_code,reward_pref").ilike("email", email).limit(1);
+  if (found && found[0]) {
+    if (!found[0].referral_code) {
+      const code = refCode(student.name);
+      await supabase.from("crm_contacts").update({ referral_code: code }).eq("id", found[0].id);
+      found[0].referral_code = code;
+    }
+    return found[0];
+  }
+  const { data } = await supabase.from("crm_contacts")
+    .insert({ name: student.name, email, stage: "aktif", source: "Practice", referral_code: refCode(student.name) })
+    .select("id,referral_code,reward_pref").single();
+  return data;
+}
+
+export async function referralOf(student: Student) {
+  try {
+    const me = await crmContactOf(student);
+    if (!me) return null;
+    const [{ data: friends }, { data: rewards }] = await Promise.all([
+      supabase.from("crm_contacts").select("id,name,stage,created_at").eq("referred_by", me.id).order("created_at", { ascending: false }),
+      supabase.from("crm_referral_rewards").select("id,referred_id,kind,value,status,created_at,given_at").eq("referrer_id", me.id),
+    ]);
+    const first = (n: string) => String(n || "").trim().split(/\s+/)[0];
+    return {
+      code: me.referral_code,
+      reward_pref: me.reward_pref,
+      friends: (friends || []).map((f: any) => ({ name: first(f.name), stage: f.stage })),
+      rewards: (rewards || []).map((r: any) => ({ kind: r.kind, value: r.value, status: r.status })),
+    };
+  } catch {
+    return null; // tabel CRM belum ada
+  }
 }

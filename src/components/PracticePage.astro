@@ -4,6 +4,15 @@ interface Props { student: { name: string } | null; sessions: any[]; only?: stri
 const { student, sessions, only = null, pass, dash = null } = Astro.props;
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const st = dash?.stats;
+const needSign = !!dash && !dash.agreement;
+const ref = dash?.referral || null;
+const refLink = ref ? `https://www.enggroho.id/ajak/${ref.code}` : "";
+const commissionReady = !!ref && ref.rewards.some((r: any) => r.kind === "komisi" && r.status === "tertunda");
+const rp = (n: number) => "Rp " + Number(n).toLocaleString("id-ID");
+const STAGE_EN: Record<string, string> = { lead: "Interested", konsultasi: "In consultation", antri: "On the waiting list", aktif: "Joined", alumni: "Joined", batal: "Not joining" };
+const rewardText = (r: any) => r.kind === "sesi" ? `${r.value} free session` : r.kind === "diskon" ? `${rp(r.value)} off your next cycle` : `${rp(r.value)} commission`;
+const waShare = ref ? `https://wa.me/?text=${encodeURIComponent(`I've been doing 1-on-1 English coaching with Enggroho and it really helped my career. Use my link to get 10% off your first cycle: ${refLink}`)}` : "";
+const signedAt = dash?.agreement ? new Date(dash.agreement.signed_at).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) + " WIB" : "";
 const openTasks = dash ? dash.tugas.filter((t: any) => !t.done).length : 0;
 // Google tidak mengizinkan login di dalam WebView aplikasi; di aplikasi Android tombolnya disembunyikan dulu.
 const inApp = (Astro.request.headers.get("user-agent") || "").includes("EnggrohoApp");
@@ -14,6 +23,8 @@ const err = errCode === "notreg"
   : errCode === "google" ? "Google login did not finish. Please try again." : "";
 const one = only ? sessions.find((s) => s.id === only) : null;
 const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\u003c");
+import TermsBody from "./TermsBody.astro";
+import { TERMS, TERMS_VERSION } from "../data/terms";
 ---
 <!doctype html>
 <html lang="en">
@@ -58,6 +69,30 @@ const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\
       </form>
     )}
 
+    {needSign && (
+      <section class="sign" id="sign">
+        <h2>Before we start: client agreement</h2>
+        <p class="lead">Please read and sign the Enggroho Client Terms once. You can choose the language below. Your signature is your typed full name, saved with today's date and time.</p>
+        <div class="langsw"><button type="button" class="btn sm" data-lang="id">Bahasa Indonesia</button><button type="button" class="btn alt sm" data-lang="en">English</button></div>
+        <div class="termsbox" data-terms="id"><TermsBody lang="id" showPromo={false} /></div>
+        <div class="termsbox" data-terms="en" hidden><TermsBody lang="en" showPromo={false} /></div>
+        <form id="signForm">
+          <label class="check"><input type="checkbox" name="accept" required /> <span><b>I have read and agree to the Client Terms (version {TERMS_VERSION}).</b> / Saya telah membaca dan menyetujui Syarat &amp; Ketentuan Klien.</span></label>
+          <fieldset class="promo"><legend>{TERMS.en.promoTitle} / {TERMS.id.promoTitle}</legend>
+            <p class="date">{TERMS.en.promoIntro}</p>
+            {(["testimoni", "identitas", "pencapaian"] as const).map((k) => (
+              <label class="check"><input type="checkbox" name={k} /> <span>{TERMS.en.promo[k]} / {TERMS.id.promo[k]}</span></label>
+            ))}
+            <p class="date">{TERMS.en.promoNote}</p>
+          </fieldset>
+          <label>Full name (your electronic signature)<input name="name" required minlength="3" autocomplete="name" /></label>
+          <button class="btn" type="submit">Sign and continue</button>
+          <p class="err" id="signErr" hidden></p>
+        </form>
+      </section>
+    )}
+
+    <div id="main" hidden={needSign}>
     {dash && (
       <nav class="tabs" id="tabs" aria-label="Dashboard">
         <a href="#home" data-tab="home">Home</a>
@@ -65,6 +100,8 @@ const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\
         <a href="#materials" data-tab="materials">Materials</a>
         <a href="#tasks" data-tab="tasks">Tasks{openTasks > 0 && <span class="badge">{openTasks}</span>}</a>
         <a href="#feedback" data-tab="feedback">Feedback</a>
+        <a href="#refer" data-tab="refer">Refer a friend</a>
+        <a href="#agreement" data-tab="agreement">Agreement</a>
       </nav>
     )}
 
@@ -145,6 +182,72 @@ const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\
       </section>
     )}
 
+    {dash && (
+      <section class="panel" data-panel="refer">
+        {!ref && <p class="lead">Your referral code is being prepared. Please check again later.</p>}
+        {ref && (
+          <div class="cards">
+            <div class="card wide">
+              <h3>Your referral code</h3>
+              <p class="refcode">{ref.code}</p>
+              <p>Share your link. Friends get <b>10% off their first cycle</b>, and you get a reward once they've paid and attended 2 sessions.</p>
+              <p class="date">{refLink}</p>
+              <div class="acts">
+                <a class="btn" href={waShare} target="_blank" rel="noopener">Share on WhatsApp</a>
+                <button class="btn alt" type="button" data-copy={refLink}>Copy link</button>
+                <button class="btn alt" type="button" data-copy={`Lagi belajar English 1-on-1 di Enggroho, dan beneran ngebantu karier aku. Mau coba? Pakai link aku, dapat potongan 10% cycle pertama 👉 ${refLink}`}>Copy Instagram story text</button>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Your reward</h3>
+              <p class="date">Choose what you get for each friend who joins:</p>
+              <form id="rewardForm">
+                <label class="check"><input type="radio" name="reward" value="sesi" checked={ref.reward_pref === "sesi"} /> <span>1 free session</span></label>
+                <label class="check"><input type="radio" name="reward" value="diskon" checked={ref.reward_pref === "diskon"} /> <span>10% off your next cycle</span></label>
+                <label class="check"><input type="radio" name="reward" value="komisi" checked={ref.reward_pref === "komisi"} /> <span>10% cash commission</span></label>
+              </form>
+              <p class="date" id="rewardMsg"></p>
+            </div>
+            <div class="card">
+              <h3>Friends you invited</h3>
+              {ref.friends.length === 0 ? <p>No friends yet. Your first invite is one message away.</p> : (
+                <ul class="plain">{ref.friends.map((f: any) => <li><b>{f.name}</b> · {STAGE_EN[f.stage] || f.stage}</li>)}</ul>
+              )}
+            </div>
+            <div class="card">
+              <h3>Rewards</h3>
+              {ref.rewards.length === 0 ? <p>No rewards yet.</p> : (
+                <ul class="plain">{ref.rewards.map((r: any) => <li>{rewardText(r)} · {r.status === "diberikan" ? "received ✓" : "on the way"}</li>)}</ul>
+              )}
+            </div>
+            <div class={`card${commissionReady ? "" : " locked"}`}>
+              <h3>{commissionReady ? "Withdraw" : "🔒 Withdraw"}</h3>
+              {commissionReady
+                ? <><p>You have a commission ready to cash out.</p><a class="btn" target="_blank" rel="noopener" href={`https://wa.me/6287736696629?text=${encodeURIComponent(`Hi Enggroho, I'd like to withdraw my referral commission. Referral code: ${ref.code}`)}`}>Request withdrawal</a></>
+                : <p>Unlocks when you have a cash commission ready to withdraw.</p>}
+            </div>
+            <div class="card">
+              <h3>Referral rules</h3>
+              <p>No limit on how many friends you invite. Friends who join while we're fully booked go on the waiting list in order and keep their discount.</p>
+              <a class="btn alt sm" href="#agreement">Read section 7 of the terms</a>
+            </div>
+          </div>
+        )}
+      </section>
+    )}
+
+    {dash && dash.agreement && (
+      <section class="panel" data-panel="agreement">
+        <div class="card wide signed">
+          <h3>Signed ✓</h3>
+          <p>Signed by <b>{dash.agreement.signed_name}</b> on {signedAt} · version {dash.agreement.version}</p>
+          <p class="date">Marketing permission: {["testimoni", "identitas", "pencapaian"].filter((k) => dash.agreement.promo?.[k]).map((k) => TERMS.en.promo[k as "testimoni"]).join(", ") || "none"}. To change it, email enggroho@gmail.com.</p>
+          <button class="btn alt sm" type="button" onclick="window.print()">Print / Save PDF</button>
+        </div>
+        <TermsBody lang={dash.agreement.lang === "en" ? "en" : "id"} />
+      </section>
+    )}
+
     {student && (
       <div id="app" class="panel" data-panel="practice">
         {only
@@ -160,10 +263,23 @@ const boot = JSON.stringify({ student, sessions, only, pass }).replace(/</g, "\\
         </div>
       </div>
     )}
+    </div>
     <p class="foot">Enggroho Private English Course · CCC Method: Correct, Construct, Certify · www.enggroho.id · Questions are original Enggroho material.</p>
   </div>
   <script type="application/json" id="boot" set:html={boot}></script>
   <script src="/practice/app.js?v=3" is:inline></script>
-  {dash && <script src="/practice/dash.js?v=1" is:inline></script>}
+  {dash && <script src="/practice/dash.js?v=2" is:inline></script>}
+  <style>
+    .sign .termsbox{max-height:380px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:14px;background:var(--card);margin:10px 0}
+    .terms h2{font-size:20px;margin:0}.terms h3{font-size:15px;margin:14px 0 4px}.terms ol,.terms ul{padding-left:20px;margin:0}.terms li{margin:3px 0;font-size:14px}.tver,.tnote{font-size:12px;opacity:.7}
+    .langsw{display:flex;gap:6px}
+    .sign form{display:grid;gap:10px;margin-top:10px}
+    .sign fieldset.promo{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}
+    .refcode{font-family:var(--display);font-size:28px;font-weight:800;letter-spacing:2px;margin:4px 0}
+    .card.wide{grid-column:1/-1}.card.locked{opacity:.6}
+    .acts{display:flex;gap:8px;flex-wrap:wrap}
+    ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:4px 0;border-bottom:1px solid var(--line)}
+    @media print{.tabs,.top,.foot,.signed button{display:none}}
+  </style>
 </body>
 </html>
