@@ -174,7 +174,7 @@ function render() {
       <td><code>${esc(c.referral_code)}</code><br><span class="small">hadiah: ${esc(c.reward_pref)}</span></td>
       <td>${ref ? esc(ref.name) : ""}</td>
       <td class="${due ? "due" : ""}">${tgl(c.next_follow_up)}</td>
-      <td class="acts"><button class="btn alt sm" data-edit="${c.id}">Edit</button><button class="btn alt sm" data-inv="${c.id}">Invoice</button></td></tr>`;
+      <td class="acts"><button class="btn alt sm" data-edit="${c.id}">Edit</button><button class="btn alt sm" data-inv="${c.id}">Invoice</button><button class="btn alt sm" data-cdel="${c.id}">Hapus</button></td></tr>`;
   }).join("") : `<tr><td colspan="8">Belum ada kontak.</td></tr>`;
 
   const sel = $("#iContact"), keep = sel.value;
@@ -188,7 +188,7 @@ function render() {
     return `<tr><td><b>${esc(i.number)}</b><br><span class="small">${tgl(i.issued_at)}</span></td><td>${esc(c.name)}</td><td class="n">${rp(i.total)}</td>
       <td class="${late ? "due" : ""}">${tgl(i.due_at)}${late ? " (lewat)" : ""}</td>
       <td><select data-st="${i.id}">${["draft", "terkirim", "lunas", "batal"].map((s) => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
-      <td class="acts"><a class="btn alt sm" href="/invoice/${i.token}" target="_blank" rel="noopener">Lihat</a><button class="btn alt sm" data-mail="${i.id}">Draft Gmail</button><button class="btn alt sm" data-copy="${i.token}">Salin link</button></td></tr>`;
+      <td class="acts"><a class="btn alt sm" href="/invoice/${i.token}" target="_blank" rel="noopener">Lihat</a><button class="btn alt sm" data-mail="${i.id}">Draft Gmail</button><button class="btn alt sm" data-copy="${i.token}">Salin link</button><button class="btn alt sm" data-idel="${i.id}">Hapus</button></td></tr>`;
   }).join("") : `<tr><td colspan="6">Belum ada invoice.</td></tr>`;
 
   const R = D.referral || {};
@@ -280,6 +280,8 @@ document.addEventListener("click", async (e) => {
     window.open(gmailUrl(i), "_blank", "noopener");
     if (i.status === "draft") { await api({ action: "invoice_status", id: i.id, status: "terkirim" }); await load(); }
   }
+  if (t.dataset.idel) { if (!confirm("Hapus invoice ini? Tidak bisa dibatalkan.")) return; await api({ action: "invoice_delete", id: t.dataset.idel }); await load(); }
+  if (t.dataset.cdel) { if (!confirm("Hapus kontak ini?")) return; try { await api({ action: "contact_delete", id: t.dataset.cdel }); } catch (er) { alert(er.message); } await load(); }
   if (t.dataset.give) { await api({ action: "reward_given", id: t.dataset.give }); await load(); }
 });
 document.addEventListener("change", async (e) => {

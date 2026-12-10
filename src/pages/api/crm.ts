@@ -170,6 +170,13 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: true, reward });
   }
 
+  if (b.action === "invoice_delete") {
+    await supabase.from("crm_referral_rewards").delete().eq("invoice_id", b.id).eq("status", "tertunda");
+    const { error } = await supabase.from("crm_invoices").delete().eq("id", b.id);
+    if (error) return json({ error: error.message }, 400);
+    return json({ ok: true });
+  }
+
   if (b.action === "reward_given") {
     const { error } = await supabase.from("crm_referral_rewards").update({ status: "diberikan", given_at: new Date().toISOString() }).eq("id", b.id);
     if (error) return json({ error: error.message }, 400);
