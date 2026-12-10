@@ -135,7 +135,7 @@ export const testimonials = [
     {
         name: "Salma Aulia Khosibah",
         role: "Dosen PGPAUD, Semarang",
-        text: "Investasi yang sangat sepadan dengan hasil! Saya adalah dosen muda yang ingin berkolaborasi dengan peneliti hebat diseluruh dunia. Enggroho berhasil membantu saya memaksimalkan Linkdln dan kemampuan bicara saya.",
+        text: "Investasi yang sangat sepadan dengan hasil! Saya adalah dosen muda yang ingin berkolaborasi dengan peneliti hebat diseluruh dunia. Enggroho berhasil membantu saya memaksimalkan LinkedIn dan kemampuan bicara saya.",
         image: "/testimoni/Salma Aulia Khosibah.jpg"
     },
     {

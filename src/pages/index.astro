@@ -1220,7 +1220,7 @@ const images = await loadImagesAsync();
                     class="text-secondary text-sm font-light"
                     data-t="footer_rights"
                 >
-                    © 2025 Enggroho English Mastery. All Rights Reserved.
+                    © 2026 Enggroho English Mastery. All Rights Reserved.
                 </p>
             </div>
         </div>
@@ -1266,8 +1266,12 @@ const images = await loadImagesAsync();
             const nextLang = lang === "id" ? "en" : "id";
             const label = lang === "id" ? "EN" : "ID";
 
-            const t = translations[lang];
-            if (!t) return;
+            const FALLBACK = {
+                id: { section_cta_btn: "Kirim Pesan Sekarang", footer_nav_title: "Navigasi", footer_about: "Tentang Kami", footer_method: "Metodologi Belajar", footer_success: "Kisah Sukses" },
+                en: { section_cta_btn: "Send a Message Now", footer_nav_title: "Navigation", footer_about: "About Us", footer_method: "Our Method", footer_success: "Success Stories" },
+            };
+            if (!translations[lang]) return;
+            const t = Object.assign({}, FALLBACK[lang], translations[lang]);
 
             document.querySelectorAll("[data-t]").forEach((el) => {
                 const key = el.getAttribute("data-t");
