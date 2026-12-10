@@ -30,7 +30,7 @@ async function nextNumber(): Promise<string> {
   const d = new Date(Date.now() + 7 * 3600 * 1000); // WIB
   const prefix = d.toISOString().slice(2, 10).replace(/-/g, "");
   const { data } = await supabase.from("crm_invoices").select("number").order("created_at", { ascending: false }).limit(50);
-  let max = 0;
+  let max = 45; // lanjut dari invoice manual terakhir (261206045)
   (data || []).forEach((r: any) => {
     const n = parseInt(String(r.number).slice(6), 10);
     if (!isNaN(n) && n > max) max = n;
