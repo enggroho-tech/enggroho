@@ -1,0 +1,299 @@
+---
+import { isValidToken, getTokenFromCookies } from "../../utils/auth";
+const token = getTokenFromCookies(Astro.request.headers.get("cookie") || "");
+if (!(await isValidToken(token))) return Astro.redirect("/admin");
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>CRM · Enggroho</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Poppins:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="/practice/app.css" />
+  <style>
+    .wrap{max-width:1150px}
+    section.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+    h3{font-family:var(--display);font-weight:800;margin:0 0 10px;font-size:18px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+    .grid input,.grid select,.grid textarea,.row input,.row select{font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+    .grid textarea{grid-column:1/-1;min-height:60px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+    .row input{flex:1;min-width:140px}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{font-family:var(--display);font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
+    td.n{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+    .scroll{overflow-x:auto}
+    .acts{display:flex;gap:4px;flex-wrap:wrap}
+    .msg{margin:8px 0 0;font-size:14px;min-height:1em}
+    .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--line)}
+    .st-lead{background:#e8eefc}.st-konsultasi{background:#fff3cd}.st-aktif{background:#d9f2e1}.st-alumni{background:#ece6fb}.st-batal{background:#eee;color:#888}
+    .iv-draft{background:#eee}.iv-terkirim{background:#fff3cd}.iv-lunas{background:#d9f2e1}.iv-batal{background:#eee;color:#888}
+    .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+    .stat{border:1.5px solid var(--line);border-radius:12px;padding:10px}
+    .stat b{display:block;font-family:var(--display);font-size:22px}
+    .stat span{font-size:12px;color:var(--mute)}
+    .due{color:#c2570c;font-weight:600}
+    .small{font-size:12px;color:var(--mute)}
+    .filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+    .filter button.on{outline:2px solid var(--accent)}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><img src="/practice/logo.png" alt="Enggroho" /><span class="who"><a class="btn alt sm" href="/admin/dashboard">← CMS</a><a class="btn alt sm" href="/admin/practice">Practice</a></span></header>
+  <h1>CRM <em>Enggroho</em></h1>
+  <p class="lead">Calon murid, murid aktif, invoice, dan hadiah referral di satu tempat.</p>
+  <p class="msg" id="loadMsg"></p>
+
+  <section class="box">
+    <h3>Ringkasan</h3>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="box">
+    <h3 id="cTitle">Tambah kontak</h3>
+    <form id="cForm">
+      <input type="hidden" name="id" />
+      <div class="grid">
+        <input name="name" placeholder="Nama *" required />
+        <input name="phone" placeholder="No. WhatsApp (62…)" />
+        <input name="email" type="email" placeholder="Email" />
+        <input name="profession" placeholder="Profesi" />
+        <input name="company" placeholder="Perusahaan / kota" />
+        <input name="source" placeholder="Sumber (IG, web, teman…)" list="sources" />
+        <select name="stage">
+          <option value="lead">Lead</option><option value="konsultasi">Konsultasi</option><option value="aktif">Aktif</option><option value="alumni">Alumni</option><option value="batal">Batal</option>
+        </select>
+        <input name="referred_code" placeholder="Kode referral teman (kalau diajak)" />
+        <select name="reward_pref" title="Hadiah kalau dia mengajak teman">
+          <option value="sesi">Hadiah ajak teman: sesi gratis</option><option value="diskon">Hadiah ajak teman: diskon cycle</option><option value="komisi">Hadiah ajak teman: komisi uang</option>
+        </select>
+        <label class="small">Follow up berikutnya<input name="next_follow_up" type="date" /></label>
+        <textarea name="notes" placeholder="Catatan (tujuan belajar, jadwal, dll)"></textarea>
+      </div>
+      <datalist id="sources"><option>Instagram</option><option>Web</option><option>Teman / referral</option><option>LinkedIn</option><option>TikTok</option><option>WhatsApp</option></datalist>
+      <div class="row"><button class="btn" type="submit">Simpan kontak</button><button class="btn alt" type="button" id="cReset">Kosongkan</button></div>
+      <p class="msg" id="cMsg"></p>
+    </form>
+  </section>
+
+  <section class="box">
+    <h3>Kontak</h3>
+    <div class="filter" id="filter"></div>
+    <div class="scroll"><table><thead><tr><th>Nama</th><th>Tahap</th><th>Profesi</th><th>Kontak</th><th>Kode referral</th><th>Diajak oleh</th><th>Follow up</th><th></th></tr></thead><tbody id="contacts"><tr><td colspan="8">Memuat…</td></tr></tbody></table></div>
+  </section>
+
+  <section class="box">
+    <h3>Buat invoice</h3>
+    <div class="row"><select id="iContact" style="flex:1;min-width:220px"></select><label class="small">Jatuh tempo <input type="date" id="iDue" /></label></div>
+    <div class="row small">Isi cepat:
+      <button class="btn alt sm" type="button" data-preset="1">1 Cycle</button>
+      <button class="btn alt sm" type="button" data-preset="2">2 Cycle</button>
+      <button class="btn alt sm" type="button" data-preset="3">3 Cycle</button>
+      <button class="btn alt sm" type="button" data-preset="6">6 Cycle</button>
+      <label>Harga per cycle Rp <input type="number" id="iPrice" value="1000000" step="50000" style="width:130px" /></label>
+      <label>Sesi per cycle <input type="number" id="iSess" value="5" style="width:60px" /></label>
+    </div>
+    <div id="iItems"></div>
+    <div class="row"><button class="btn alt sm" type="button" id="iAdd">+ Baris</button><button class="btn alt sm" type="button" id="iDisc">+ Potongan</button><span class="small" id="iTotal"></span></div>
+    <p class="small" id="iRefNote"></p>
+    <div class="row"><button class="btn" type="button" id="iCreate">Buat invoice</button></div>
+    <p class="msg" id="iMsg"></p>
+  </section>
+
+  <section class="box">
+    <h3>Invoice</h3>
+    <p class="small">"Draft Gmail" membuka email baru di akun Enggroho berisi link invoice. Cek dulu, lalu klik Send sendiri. Klien membalas email dengan bukti bayar, lalu menekan tombol WhatsApp di halaman invoice.</p>
+    <div class="scroll"><table><thead><tr><th>No.</th><th>Kepada</th><th class="n">Total</th><th>Jatuh tempo</th><th>Status</th><th></th></tr></thead><tbody id="invoices"></tbody></table></div>
+  </section>
+
+  <section class="box">
+    <h3>Hadiah referral</h3>
+    <p class="small" id="refRules"></p>
+    <div class="scroll"><table><thead><tr><th>Yang mengajak</th><th>Teman</th><th>Hadiah</th><th>Status</th><th></th></tr></thead><tbody id="rewards"></tbody></table></div>
+  </section>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rp = (n) => (n < 0 ? "− " : "") + "Rp " + Math.abs(n).toLocaleString("id-ID");
+const tgl = (d) => (d ? d.split("-").reverse().join("/") : "");
+const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const STAGE = { lead: "Lead", konsultasi: "Konsultasi", aktif: "Aktif", alumni: "Alumni", batal: "Batal" };
+let D = { contacts: [], invoices: [], rewards: [], referral: {} };
+let stageFilter = "";
+
+async function api(body) {
+  const r = await fetch("/api/crm", { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Gagal");
+  return j;
+}
+const byId = (id) => D.contacts.find((c) => c.id === id);
+
+async function load() {
+  try {
+    D = await api();
+    $("#loadMsg").textContent = "";
+  } catch (e) {
+    $("#loadMsg").textContent = "⚠ " + e.message;
+    return;
+  }
+  render();
+}
+
+function render() {
+  const cs = D.contacts, iv = D.invoices;
+  const count = (st) => cs.filter((c) => c.stage === st).length;
+  const unpaid = iv.filter((i) => i.status === "terkirim").reduce((a, i) => a + i.total, 0);
+  const month = today().slice(0, 7);
+  const paidMonth = iv.filter((i) => i.status === "lunas" && (i.paid_at || "").slice(0, 7) === month).reduce((a, i) => a + i.total, 0);
+  const fu = cs.filter((c) => c.next_follow_up && c.next_follow_up <= today() && c.stage !== "batal").length;
+  const pend = D.rewards.filter((r) => r.status === "tertunda").length;
+  $("#stats").innerHTML = [
+    [count("lead"), "Lead"], [count("konsultasi"), "Konsultasi"], [count("aktif"), "Murid aktif"], [count("alumni"), "Alumni"],
+    [fu, "Perlu follow up hari ini"], [rp(unpaid), "Belum dibayar"], [rp(paidMonth), "Lunas bulan ini"], [pend, "Hadiah referral tertunda"],
+  ].map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
+
+  $("#filter").innerHTML = [["", "Semua"], ...Object.entries(STAGE)].map(([k, l]) => `<button class="btn alt sm ${stageFilter === k ? "on" : ""}" data-f="${k}">${l}</button>`).join("");
+  const list = cs.filter((c) => !stageFilter || c.stage === stageFilter);
+  $("#contacts").innerHTML = list.length ? list.map((c) => {
+    const ref = c.referred_by ? byId(c.referred_by) : null;
+    const wa = c.phone ? `<a href="https://wa.me/${esc(c.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener">WA</a>` : "";
+    const due = c.next_follow_up && c.next_follow_up <= today() && c.stage !== "batal";
+    return `<tr><td><b>${esc(c.name)}</b>${c.company ? `<br><span class="small">${esc(c.company)}</span>` : ""}${c.notes ? `<br><span class="small">${esc(c.notes).slice(0, 120)}</span>` : ""}</td>
+      <td><span class="pill st-${c.stage}">${STAGE[c.stage]}</span></td><td>${esc(c.profession)}</td>
+      <td>${wa} ${c.email ? `<br><span class="small">${esc(c.email)}</span>` : ""}</td>
+      <td><code>${esc(c.referral_code)}</code><br><span class="small">hadiah: ${esc(c.reward_pref)}</span></td>
+      <td>${ref ? esc(ref.name) : ""}</td>
+      <td class="${due ? "due" : ""}">${tgl(c.next_follow_up)}</td>
+      <td class="acts"><button class="btn alt sm" data-edit="${c.id}">Edit</button><button class="btn alt sm" data-inv="${c.id}">Invoice</button></td></tr>`;
+  }).join("") : `<tr><td colspan="8">Belum ada kontak.</td></tr>`;
+
+  const sel = $("#iContact"), keep = sel.value;
+  sel.innerHTML = `<option value="">Pilih kontak…</option>` + cs.filter((c) => c.stage !== "batal").map((c) => `<option value="${c.id}">${esc(c.name)}${c.profession ? " · " + esc(c.profession) : ""}</option>`).join("");
+  sel.value = keep;
+  refNote();
+
+  $("#invoices").innerHTML = iv.length ? iv.map((i) => {
+    const c = byId(i.contact_id) || {};
+    const late = i.status === "terkirim" && i.due_at < today();
+    return `<tr><td><b>${esc(i.number)}</b><br><span class="small">${tgl(i.issued_at)}</span></td><td>${esc(c.name)}</td><td class="n">${rp(i.total)}</td>
+      <td class="${late ? "due" : ""}">${tgl(i.due_at)}${late ? " (lewat)" : ""}</td>
+      <td><select data-st="${i.id}">${["draft", "terkirim", "lunas", "batal"].map((s) => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+      <td class="acts"><a class="btn alt sm" href="/invoice/${i.token}" target="_blank" rel="noopener">Lihat</a><button class="btn alt sm" data-mail="${i.id}">Draft Gmail</button><button class="btn alt sm" data-copy="${i.token}">Salin link</button></td></tr>`;
+  }).join("") : `<tr><td colspan="6">Belum ada invoice.</td></tr>`;
+
+  const R = D.referral || {};
+  $("#refRules").textContent = `Teman yang diajak dapat potongan ${R.friendDiscountPct}% di invoice pertama. Yang mengajak dapat hadiah sesuai pilihannya setelah invoice teman lunas: ${R.rewardSessions} sesi gratis, diskon ${R.rewardDiscountPct}% (dalam rupiah) untuk cycle berikutnya, atau komisi ${R.rewardCommissionPct}%.`;
+  $("#rewards").innerHTML = D.rewards.length ? D.rewards.map((r) => {
+    const a = byId(r.referrer_id) || {}, b = byId(r.referred_id) || {};
+    const h = r.kind === "sesi" ? `${r.value} sesi gratis` : r.kind === "diskon" ? `Diskon ${rp(r.value)} cycle berikutnya` : `Komisi ${rp(r.value)}`;
+    return `<tr><td>${esc(a.name)}${a.phone ? ` · <a href="https://wa.me/${esc(a.phone.replace(/\D/g, ""))}" target="_blank" rel="noopener">WA</a>` : ""}</td><td>${esc(b.name)}</td><td>${h}</td><td><span class="pill ${r.status === "diberikan" ? "iv-lunas" : "iv-terkirim"}">${r.status}</span></td>
+      <td>${r.status === "tertunda" ? `<button class="btn alt sm" data-give="${r.id}">Tandai sudah diberikan</button>` : tgl((r.given_at || "").slice(0, 10))}</td></tr>`;
+  }).join("") : `<tr><td colspan="5">Belum ada hadiah referral.</td></tr>`;
+}
+
+// ── Kontak
+const cf = $("#cForm");
+function fillForm(c) {
+  cf.reset();
+  $("#cTitle").textContent = c ? "Edit kontak" : "Tambah kontak";
+  if (!c) { cf.id.value = ""; return; }
+  for (const k of ["id", "name", "phone", "email", "profession", "company", "source", "stage", "reward_pref", "next_follow_up", "notes"]) if (cf[k]) cf[k].value = c[k] ?? "";
+  const ref = c.referred_by ? byId(c.referred_by) : null;
+  cf.referred_code.value = ref ? ref.referral_code : "";
+  cf.scrollIntoView({ behavior: "smooth" });
+}
+cf.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const b = Object.fromEntries(new FormData(cf));
+  b.action = "contact_save";
+  if (!b.id) delete b.id;
+  try { await api(b); $("#cMsg").textContent = "✓ Tersimpan"; fillForm(null); await load(); }
+  catch (er) { $("#cMsg").textContent = "⚠ " + er.message; }
+});
+$("#cReset").onclick = () => fillForm(null);
+
+// ── Invoice
+function addRow(desc = "", detail = "", amount = "") {
+  const d = document.createElement("div");
+  d.className = "row it";
+  d.innerHTML = `<input placeholder="Deskripsi" value="${esc(desc)}"><input placeholder="Detail (opsional)" value="${esc(detail)}"><input type="number" placeholder="Jumlah (negatif = potongan)" value="${esc(amount)}" style="max-width:200px"><button class="btn alt sm" type="button">✕</button>`;
+  d.querySelector("button").onclick = () => { d.remove(); sumItems(); };
+  d.querySelectorAll("input").forEach((i) => (i.oninput = sumItems));
+  $("#iItems").appendChild(d);
+  sumItems();
+}
+function items() {
+  return [...document.querySelectorAll("#iItems .it")].map((r) => { const [a, b, c] = r.querySelectorAll("input"); return { desc: a.value, detail: b.value, amount: Number(c.value) || 0 }; }).filter((i) => i.desc && i.amount);
+}
+function sumItems() { $("#iTotal").textContent = "Total sebelum potongan referral: " + rp(items().reduce((a, i) => a + i.amount, 0)); }
+function refNote() {
+  const c = byId($("#iContact").value);
+  const paidBefore = c && D.invoices.some((i) => i.contact_id === c.id && i.status === "lunas");
+  $("#iRefNote").textContent = c && c.referred_by && !paidBefore ? `Kontak ini diajak teman: potongan referral ${D.referral.friendDiscountPct}% ditambahkan otomatis.` : "";
+}
+$("#iContact").onchange = refNote;
+document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => {
+  const n = Number(b.dataset.preset), price = Number($("#iPrice").value) || 0, ses = Number($("#iSess").value) || 5;
+  $("#iItems").innerHTML = "";
+  addRow(`Career Growth: ${n} Cycle`, `${n * ses} sesi private 1-on-1`, n * price);
+}));
+$("#iAdd").onclick = () => addRow();
+$("#iDisc").onclick = () => addRow("Potongan", "", "-");
+$("#iCreate").onclick = async () => {
+  try {
+    const r = await api({ action: "invoice_create", contact_id: $("#iContact").value, items: items(), due_at: $("#iDue").value || undefined });
+    $("#iMsg").textContent = `✓ Invoice ${r.invoice.number} dibuat (status draft). Klik "Draft Gmail" di daftar untuk mengirim.`;
+    $("#iItems").innerHTML = ""; addRow();
+    await load();
+  } catch (er) { $("#iMsg").textContent = "⚠ " + er.message; }
+};
+
+function gmailUrl(i) {
+  const c = byId(i.contact_id) || {};
+  const link = location.origin + "/invoice/" + i.token;
+  const body = `Halo ${c.name},\n\nTerima kasih sudah memilih Enggroho. Berikut invoice Anda:\n\nNo. invoice: ${i.number}\nTotal: ${rp(i.total)}\nJatuh tempo: ${tgl(i.due_at)}\n\nLihat & unduh invoice (berisi QRIS dan rekening):\n${link}\n\nSetelah membayar, mohon balas email ini dengan melampirkan bukti bayar, lalu tekan tombol "Saya sudah bayar (WhatsApp)" di halaman invoice supaya pembayaran Anda cepat kami cek.\n\nThanks for trusting Enggroho as your growth partner.\n\nSalam,\nEnggroho Private English\nenggroho.id`;
+  const p = new URLSearchParams({ view: "cm", fs: "1", to: c.email || "", su: `Invoice ${i.number} - Enggroho Private English`, body });
+  return "https://mail.google.com/mail/u/enggroho@gmail.com/?" + p.toString();
+}
+
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.f !== undefined) { stageFilter = t.dataset.f; render(); }
+  if (t.dataset.edit) fillForm(byId(t.dataset.edit));
+  if (t.dataset.inv) { $("#iContact").value = t.dataset.inv; refNote(); $("#iContact").scrollIntoView({ behavior: "smooth" }); }
+  if (t.dataset.copy) { await navigator.clipboard.writeText(location.origin + "/invoice/" + t.dataset.copy); t.textContent = "Tersalin ✓"; }
+  if (t.dataset.mail) {
+    const i = D.invoices.find((x) => x.id === t.dataset.mail);
+    const c = byId(i.contact_id) || {};
+    if (!c.email && !confirm("Kontak ini belum punya email. Tetap buka draft Gmail?")) return;
+    window.open(gmailUrl(i), "_blank", "noopener");
+    if (i.status === "draft") { await api({ action: "invoice_status", id: i.id, status: "terkirim" }); await load(); }
+  }
+  if (t.dataset.give) { await api({ action: "reward_given", id: t.dataset.give }); await load(); }
+});
+document.addEventListener("change", async (e) => {
+  const s = e.target.closest("select[data-st]");
+  if (!s) return;
+  try {
+    const r = await api({ action: "invoice_status", id: s.dataset.st, status: s.value });
+    if (r.reward) alert("Invoice lunas. Hadiah referral dicatat untuk yang mengajak.");
+    await load();
+  } catch (er) { alert(er.message); await load(); }
+});
+
+addRow();
+load();
+</script>
+</body>
+</html>

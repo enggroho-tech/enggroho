@@ -1,0 +1,113 @@
+---
+import { supabase } from "../../utils/supabase";
+
+const token = Astro.params.token || "";
+Astro.response.headers.set("Cache-Control", "no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+
+const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+let inv: any = null;
+let contact: any = null;
+if (isUuid) {
+  const { data } = await supabase.from("crm_invoices").select("number,items,total,status,issued_at,due_at,contact_id").eq("token", token).maybeSingle();
+  inv = data;
+  if (inv) {
+    const { data: c } = await supabase.from("crm_contacts").select("name,company").eq("id", inv.contact_id).maybeSingle();
+    contact = c;
+  }
+}
+if (!inv) {
+  return new Response("Invoice tidak ditemukan.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
+
+const rp = (n: number) => (n < 0 ? "− " : "") + "Rp " + Math.abs(n).toLocaleString("id-ID");
+const tgl = (d: string) => d.split("-").reverse().join("/");
+const paid = inv.status === "lunas";
+const cancelled = inv.status === "batal";
+const WA = "6287736696629";
+const waText = `Halo Enggroho, saya ${contact?.name || ""} sudah membayar invoice No. ${inv.number} sebesar ${rp(inv.total)}. Bukti bayar sudah saya kirim lewat email, berikut juga saya lampirkan di sini.`;
+const waUrl = `https://wa.me/${WA}?text=${encodeURIComponent(waText)}`;
+---
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Invoice {inv.number} - {contact?.name}</title>
+<link rel="icon" type="image/png" href="/favicon.png" />
+<style>
+@page{size:A4;margin:0}html,body{background:#fdf4e0;-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{body{margin:0 auto;padding:14mm}}
+body{font-family:Segoe UI,Arial,sans-serif;color:#222;max-width:780px;margin:24px auto;font-size:14px;padding:0 14px}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #f07a24;padding-bottom:12px;gap:12px}
+.top img{height:120px;border-radius:50%;clip-path:circle(48%)}
+h1{margin:0;font-size:34px;letter-spacing:2px;color:#222}
+.meta{text-align:right;line-height:1.7}
+.badge{display:inline-block;padding:3px 12px;border-radius:12px;font-weight:700;font-size:12px;background:#fff1e3;color:#c2570c}
+.badge.ok{background:#e6f6ea;color:#1a7f37}.badge.x{background:#eee;color:#666}
+.cols{display:flex;justify-content:space-between;margin:22px 0;gap:12px}
+.lbl{font-size:11px;color:#888;letter-spacing:1px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th{background:#222;color:#fff;text-align:left;padding:9px;font-size:12px}
+td{padding:10px 9px;border-bottom:1px solid #ecdcc0;vertical-align:top}
+.r{text-align:right;white-space:nowrap}
+.tot td{font-weight:700;font-size:16px;border-bottom:none}
+.disc{color:#1a7f37}
+.pay{display:flex;gap:24px;margin-top:26px;border:1px solid #ecdcc0;background:#fff9ee;border-radius:10px;padding:16px;flex-wrap:wrap}
+.pay img{width:180px;background:#fff;padding:6px;border-radius:6px}
+ol{padding-left:18px;line-height:1.6;margin:6px 0}
+.foot{margin-top:24px;font-size:12px;color:#888;text-align:center}
+.acts{display:flex;gap:10px;justify-content:center;margin:22px 0;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none;border:0;cursor:pointer;font:inherit;font-weight:700}
+.wa{background:#25d366;color:#fff}.pr{background:#222;color:#fff}
+@media print{.acts{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="/invoice/logo.webp" alt="Enggroho" />
+  <div class="meta">
+    <h1>INVOICE</h1>No. <b>{inv.number}</b><br />Tanggal: {tgl(inv.issued_at)}<br />Jatuh tempo: {tgl(inv.due_at)}<br />
+    <span class={"badge" + (paid ? " ok" : cancelled ? " x" : "")}>{paid ? "LUNAS" : cancelled ? "DIBATALKAN" : "BELUM DIBAYAR"}</span>
+  </div>
+</div>
+<div class="cols">
+  <div><div class="lbl">DARI</div><b>Enggroho Private English</b><br />Indonesia<br />enggroho.id</div>
+  <div style="text-align:right"><div class="lbl">KEPADA</div><b>{contact?.name}</b><br />{contact?.company || "Indonesia"}</div>
+</div>
+<table>
+  <tr><th>DESKRIPSI</th><th class="r">JUMLAH</th></tr>
+  {inv.items.map((i: any) => (
+    <tr>
+      <td class={i.amount < 0 ? "disc" : ""}><b>{i.desc}</b>{i.detail && <><br />{i.detail}</>}</td>
+      <td class={"r" + (i.amount < 0 ? " disc" : "")}>{rp(i.amount)}</td>
+    </tr>
+  ))}
+  <tr class="tot"><td class="r">TOTAL</td><td class="r">{rp(inv.total)}</td></tr>
+</table>
+{!paid && !cancelled && (
+  <div class="pay">
+    <div style="text-align:center;font-size:11px">
+      <img src="/invoice/qris-polos.png" alt="QRIS Enggroho" /><br /><b>ENGGROHO PRIVATE ENGLISH</b><br />NMID: ID1026622566754
+    </div>
+    <div style="flex:1;min-width:240px">
+      <div class="lbl">CARA PEMBAYARAN</div>
+      <p><b>1. QRIS</b>: scan kode di samping (GoPay, OVO, DANA, m-banking apa saja), a.n. ENGGROHO PRIVATE ENGLISH.</p>
+      <p><b>2. Transfer Bank Jago (ARTO)</b><br />No. rekening: <b>107815089140</b><br />a.n. Agung Setyo Nugroho</p>
+      <div class="lbl">KETENTUAN</div>
+      <ol>
+        <li>Mohon bayar sesuai total paling lambat tanggal jatuh tempo.</li>
+        <li>Balas email invoice ini dengan melampirkan bukti bayar, cantumkan no. invoice {inv.number}.</li>
+        <li>Setelah membalas email, tekan tombol WhatsApp di bawah supaya pembayaran Anda cepat kami cek.</li>
+        <li>Jadwal sesi pertama diatur setelah pembayaran dikonfirmasi.</li>
+      </ol>
+    </div>
+  </div>
+)}
+<div class="acts">
+  {!paid && !cancelled && <a class="btn wa" href={waUrl} target="_blank" rel="noopener">Saya sudah bayar (WhatsApp)</a>}
+  <button class="btn pr" onclick="window.print()">Simpan PDF / Cetak</button>
+</div>
+<div class="foot">Thanks for trusting Enggroho as your growth partner.</div>
+</body>
+</html>
