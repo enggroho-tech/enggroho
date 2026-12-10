@@ -3,6 +3,15 @@ import Layout from "../layouts/Layout.astro";
 import { loadTranslationsAsync, loadTestimonialsAsync, loadImagesAsync } from "../utils/translations";
 
 const translations = await loadTranslationsAsync();
+// Editor CMS menyimpan kata miring sebagai <em>; tampilkan dengan gaya gradasi oranye
+for (const lang of ["id", "en"]) {
+    const t = translations?.[lang];
+    if (t && typeof t.hero_title === "string") {
+        t.hero_title = t.hero_title
+            .replace(/^<p>|<\/p>$/g, "")
+            .replace(/<em>(.*?)<\/em>\s*/g, '<span class="gradient-text italic">$1</span> ');
+    }
+}
 const testimonials = await loadTestimonialsAsync();
 const images = await loadImagesAsync();
 ---
