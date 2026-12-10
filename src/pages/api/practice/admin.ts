@@ -52,13 +52,14 @@ export const POST: APIRoute = async ({ request }) => {
     const email = String(b.email || "").trim().toLowerCase();
     const password = String(b.password || "");
     if (!name || !/^\S+@\S+\.\S+$/.test(email)) return json({ error: "Nama dan email wajib benar." }, 400);
-    if (password.length < 8) return json({ error: "Password minimal 8 karakter." }, 400);
-    const { data, error } = await supabase.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
+    // Password opsional: kosong = murid login lewat "Continue with Google" dengan email ini.
+    if (password && password.length < 8) return json({ error: "Password minimal 8 karakter (atau kosongkan untuk login Google saja)." }, 400);
+    const { data, error } = await supabase.auth.admin.createUser({ email, ...(password ? { password } : {}), email_confirm: true, user_metadata: { name } });
     if (error || !data.user) return json({ error: error?.message?.includes("already") ? "Email ini sudah terdaftar." : "Gagal membuat akun: " + (error?.message || "") }, 400);
     const cycles = cleanCycles(b.cycles);
     const { error: e2 } = await supabase.from("practice_students").insert({ id: data.user.id, name, email, cycles });
     if (e2) { await supabase.auth.admin.deleteUser(data.user.id); return json({ error: "Gagal menyimpan murid." }, 500); }
-    return json({ ok: true });
+    return json({ ok: true, google_only: !password });
   }
 
   if (b.action === "item_add") {

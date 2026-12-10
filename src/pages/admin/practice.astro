@@ -45,7 +45,7 @@ Astro.response.headers.set("Cache-Control", "no-store");
     <form class="row" id="add">
       <input name="name" placeholder="Nama murid" required />
       <input name="email" type="email" placeholder="Email murid" required />
-      <input name="password" placeholder="Password (min 8)" minlength="8" required />
+      <input name="password" placeholder="Password (opsional, kosong = login Google)" minlength="8" />
       <span class="cyc">Cycle: <label><input type="checkbox" name="c1" checked> 1</label> <label><input type="checkbox" name="c2"> 2</label> <label><input type="checkbox" name="c3"> 3</label></span>
       <button class="btn" type="submit">Buat akun</button>
     </form>
@@ -132,7 +132,7 @@ Astro.response.headers.set("Cache-Control", "no-store");
   $('add').addEventListener('submit',function(e){
     e.preventDefault(); var f=e.target;
     post({action:'create',name:f.elements.name.value,email:f.elements.email.value,password:f.elements.password.value,cycles:[1,2,3].filter(function(c){return f.elements['c'+c].checked;})}).then(function(r){
-      $('addMsg').textContent=r.ok?'Akun dibuat. Kirim email & password ini ke murid, lalu murid login di enggroho.id/practice.':r.error;
+      $('addMsg').textContent=r.ok?(r.google_only?'Akun dibuat. Minta murid buka enggroho.id/practice lalu klik Continue with Google memakai email ini.':'Akun dibuat. Kirim email & password ini ke murid, lalu murid login di enggroho.id/practice (atau Continue with Google dengan email yang sama).'):r.error;
       if(r.ok){ f.reset(); load(); }
     });
   });
