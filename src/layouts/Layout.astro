@@ -11,6 +11,46 @@ interface Props {
 }
 
 const { title = "Enggroho | Private English Coaching for Career Growth" } = Astro.props;
+const SITE = "https://www.enggroho.id";
+const canonical = SITE + (Astro.url.pathname === "/" ? "/" : Astro.url.pathname.replace(/\/$/, ""));
+const strip = (h: unknown) => String(h ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+const tid = translations?.id || {};
+const faq = [1, 2, 3, 4, 5, 6]
+  .map((n) => ({ q: strip(tid[`faq_q${n}`]), a: strip(tid[`faq_a${n}`]) }))
+  .filter((f) => f.q && f.a);
+const ORG = SITE + "/#organization";
+const PERSON = SITE + "/#founder";
+const offer = { "@type": "Offer", priceCurrency: "IDR", price: 1000000, priceSpecification: { "@type": "PriceSpecification", minPrice: 1000000, priceCurrency: "IDR", description: "Mulai dari Rp1.000.000 per cycle (5 sesi x 1,5 jam). Harga final di invoice setelah konsultasi gratis." }, url: SITE + "/" };
+const course = (name: string, description: string) => ({
+  "@type": "Course", name, description, inLanguage: ["en", "id"], provider: { "@id": ORG },
+  hasCourseInstance: { "@type": "CourseInstance", courseMode: "online", courseWorkload: "PT7H30M per cycle (5 sesi x 1,5 jam)", instructor: { "@id": PERSON } },
+  offers: offer,
+});
+const jsonld = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "EducationalOrganization", "@id": ORG, name: "Enggroho", alternateName: "Enggroho Private English",
+      url: SITE + "/", logo: SITE + "/logo.png", image: ogImage, foundingDate: "2020",
+      description: "Private 1-on-1 online English coaching for Indonesian professionals: meetings, presentations, job interviews, IELTS/TOEFL, and working with international clients.",
+      founder: { "@id": PERSON }, areaServed: { "@type": "Country", name: "Indonesia" },
+      sameAs: ["https://www.instagram.com/enggroho/", "https://www.linkedin.com/company/enggroho/"],
+      contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: "+62-877-3669-6629", email: "enggroho@gmail.com", availableLanguage: ["Indonesian", "English"], url: "https://wa.me/6287736696629" },
+      makesOffer: offer,
+    },
+    {
+      "@type": "Person", "@id": PERSON, name: "Agung Setyo Nugroho", jobTitle: "Founder & Lead Linguist", worksFor: { "@id": ORG },
+      alumniOf: { "@type": "CollegeOrUniversity", name: "Universitas Negeri Semarang (UNNES)" },
+      knowsAbout: ["English language coaching", "Business English", "Interpreting", "IELTS", "TOEFL", "Job interview preparation"],
+      hasCredential: { "@type": "EducationalOccupationalCredential", credentialCategory: "Certified Professional Interpreter (legal and medical)" },
+    },
+    course("Career English Coaching (1-on-1)", "Private online coaching for meetings, presentations, negotiations and business emails, tailored to the client's job."),
+    course("Job Interview Preparation", "1-on-1 practice for English job interviews, plus CV and LinkedIn review."),
+    course("IELTS / TOEFL Private Preparation", "Private online IELTS and TOEFL preparation, including TOEFL for BUMN recruitment."),
+    ...(faq.length ? [{ "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }] : []),
+  ],
+};
+const jsonldText = JSON.stringify(jsonld).replace(/</g, "\\u003c");
 ---
 
 <!doctype html>
@@ -30,6 +70,8 @@ const { title = "Enggroho | Private English Coaching for Career Growth" } = Astr
 
 		<!-- Favicon -->
 		<link rel="icon" type="image/png" href="/favicon.png" />
+		<link rel="canonical" href={canonical} />
+		<script type="application/ld+json" set:html={jsonldText} />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
 		<!-- SEO & Social Meta Tags -->

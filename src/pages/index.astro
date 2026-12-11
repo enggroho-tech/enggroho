@@ -11,6 +11,8 @@ for (const lang of ["id", "en"]) {
             .replace(/^<p>|<\/p>$/g, "")
             .replace(/<em>(.*?)<\/em>\s*/g, '<span class="gradient-text italic">$1</span> ');
     }
+    // Enggroho berdiri 2020 (dikonfirmasi owner 12 Des 2026)
+    if (t && typeof t.footer_desc === "string") t.footer_desc = t.footer_desc.replace(/since 20\d\d/i, "since 2020");
 }
 const testimonials = await loadTestimonialsAsync();
 const images = await loadImagesAsync();

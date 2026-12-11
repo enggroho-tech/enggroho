@@ -1,0 +1,28 @@
+# enggroho.id — semua pengunjung dan bot melihat konten yang sama.
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /practice
+Disallow: /invoice/
+Disallow: /ajak/
+
+# Crawler AI dipersilakan membaca halaman publik
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /practice
+Disallow: /invoice/
+Disallow: /ajak/
+
+Sitemap: https://www.enggroho.id/sitemap.xml
