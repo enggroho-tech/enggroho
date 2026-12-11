@@ -12,10 +12,10 @@
 - Google Search Console: domain enggroho.id **sudah terverifikasi** (11 Des 2026).
 
 ## Pertanyaan untuk owner
-- [ ] Mulai mengajar tahun berapa? (2020 atau 2023; samakan dengan "5+ tahun")
-- [ ] Cantumkan harga / kisaran harga? (saat ini: harga hanya di invoice)
-- [ ] Semua sesi online? Melayani klien luar negeri? Durasi per sesi?
-- [ ] Punya Google Business Profile?
+- [x] Berdiri 2020 (owner, 12 Des)
+- [x] Harga hanya di invoice; info "mulai Rp1.000.000 per cycle" di llms.txt + schema (sama untuk semua pengunjung)
+- [x] Semua online, klien Indonesia, 1,5 jam per sesi
+- [x] Google Business Profile: belum punya (Fase 5)
 
 ## Fase 0 — Verifikasi & baseline
 - [x] Cek render HTML dan User-Agent bot AI → lihat docs/ai-visibility-baseline.md
@@ -39,16 +39,16 @@
 ## Fase 1 — Fondasi teknis
 - [x] ~~Prerender / SSG~~ (tidak perlu: Astro SSR sudah merender teks)
 - [ ] Konten Supabase sudah dirender server-side; cukup pastikan cache wajar
-- [ ] robots.txt: allow all + eksplisit GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot, Google-Extended, Bingbot; Sitemap; Disallow /practice, /admin, /api, /invoice, /ajak
-- [ ] sitemap.xml halaman publik
-- [ ] canonical tiap halaman
-- [ ] Perbaiki inkonsistensi tahun
+- [x] robots.txt: allow all + eksplisit GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot, Google-Extended, Bingbot; Sitemap; Disallow /practice, /admin, /api, /invoice, /ajak
+- [x] sitemap.xml halaman publik
+- [x] canonical tiap halaman
+- [x] Perbaiki inkonsistensi tahun (2020)
 
 ## Fase 2 — Structured data (JSON-LD)
-- [ ] EducationalOrganization (nama, logo, url, sameAs IG/LinkedIn, contactPoint WA, areaServed)
-- [ ] Person: Agung Setyo Nugroho (jobTitle, alumniOf UNNES, knowsAbout, hasCredential interpreter)
-- [ ] Service / Course per program
-- [ ] FAQPage dari FAQ yang ada
+- [x] EducationalOrganization (nama, logo, url, sameAs IG/LinkedIn, contactPoint WA, areaServed)
+- [x] Person: Agung Setyo Nugroho (jobTitle, alumniOf UNNES, knowsAbout, hasCredential interpreter)
+- [x] Course per program (3)
+- [x] FAQPage dari FAQ yang ada (6, dari CMS)
 - [ ] Review (testimoni nyata saja; tanpa aggregateRating karangan)
 - [ ] Validasi di validator.schema.org & Google Rich Results Test
 
@@ -66,8 +66,8 @@ Tiap halaman: untuk siapa, masalah, cara kami menangani, format & durasi, alumni
 - [ ] Versi EN di URL sendiri + hreflang (toggle bahasa sekarang JavaScript di satu URL)
 
 ## Fase 4 — Untuk agent AI
-- [ ] /llms.txt dan /llms-full.txt
-- [ ] Info booking tertulis sebagai teks (link Calendly + nomor WA)
+- [x] /llms.txt (llms-full.txt belum)
+- [x] Info booking tertulis di llms.txt (di halaman utama masih tombol)
 
 ## Fase 5 — Off-site & konsistensi
 - [ ] Google Business Profile
