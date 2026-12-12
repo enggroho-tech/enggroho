@@ -1,10 +1,12 @@
 import type { APIRoute } from "astro";
+import { SERVICES } from "../data/services";
 
 const PAGES = [
   { path: "/", priority: "1.0" },
   { path: "/ketentuan", priority: "0.4" },
   { path: "/privacy", priority: "0.3" },
   { path: "/llms.txt", priority: "0.3" },
+  ...SERVICES.map((s) => ({ path: `/${s.slug}`, priority: "0.8" })),
 ];
 
 export const GET: APIRoute = () => {

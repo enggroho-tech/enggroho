@@ -8,9 +8,11 @@ const ogImage = images.og?.startsWith("http") ? images.og : "https://www.enggroh
 
 interface Props {
 	title?: string;
+	description?: string;
+	extraJsonLd?: unknown;
 }
 
-const { title = "Enggroho | Private English Coaching for Career Growth" } = Astro.props;
+const { title = "Enggroho | Private English Coaching for Career Growth", description = "Private 1-on-1 English coaching for Indonesian professionals: meetings, presentations, interviews. Your growth partner.", extraJsonLd = null } = Astro.props;
 const SITE = "https://www.enggroho.id";
 const canonical = SITE + (Astro.url.pathname === "/" ? "/" : Astro.url.pathname.replace(/\/$/, ""));
 const strip = (h: unknown) => String(h ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
@@ -72,14 +74,15 @@ const jsonldText = JSON.stringify(jsonld).replace(/</g, "\\u003c");
 		<link rel="icon" type="image/png" href="/favicon.png" />
 		<link rel="canonical" href={canonical} />
 		<script type="application/ld+json" set:html={jsonldText} />
+		{extraJsonLd && <script type="application/ld+json" set:html={JSON.stringify(extraJsonLd).replace(/</g, "\\u003c")} />}
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
 		<!-- SEO & Social Meta Tags -->
-		<meta name="description" content="Private 1-on-1 English coaching for Indonesian professionals: meetings, presentations, interviews. Your growth partner." />
-		<meta property="og:title" content="Enggroho | Private English Coaching for Career Growth" />
+		<meta name="description" content={description} />
+		<meta property="og:title" content={title} />
 		<meta property="og:description" content="Transformasi cara Anda berkomunikasi. Kami tidak sekadar mengajarkan bahasa, kami membantu Anda membangun karakter profesional di kancah internasional." />
 		<meta property="og:image" content={ogImage} />
-		<meta property="og:url" content="https://www.enggroho.id" />
+		<meta property="og:url" content={canonical} />
 		<meta property="og:type" content="website" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content={ogImage} />

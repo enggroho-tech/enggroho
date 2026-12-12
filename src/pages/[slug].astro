@@ -1,0 +1,115 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { serviceBySlug, FORMAT, SERVICES } from "../data/services";
+import { loadTestimonialsAsync } from "../utils/translations";
+
+const s = serviceBySlug(String(Astro.params.slug || ""));
+if (!s) return new Response(null, { status: 404, statusText: "Not found" });
+
+const all: any[] = await loadTestimonialsAsync();
+const testis = all.filter((t) => s.testiKeywords.test(`${t.text} ${t.role}`)).slice(0, 3);
+const wa = `https://wa.me/6287736696629?text=${encodeURIComponent(s.waText)}`;
+const calendly = "https://calendly.com/enggroho/sessions";
+const SITE = "https://www.enggroho.id";
+const others = SERVICES.filter((x) => x.slug !== s.slug);
+
+const extra = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Service", name: s.title, description: s.metaDescription, url: `${SITE}/${s.slug}`,
+      provider: { "@id": `${SITE}/#organization` }, areaServed: { "@type": "Country", name: "Indonesia" },
+      serviceType: "Private online English coaching",
+      offers: { "@type": "Offer", priceCurrency: "IDR", price: 1000000, description: "Mulai dari Rp1.000.000 per cycle (5 sesi x 1,5 jam)" },
+    },
+    { "@type": "FAQPage", mainEntity: s.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+    { "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Enggroho", item: `${SITE}/` },
+      { "@type": "ListItem", position: 2, name: s.kicker, item: `${SITE}/${s.slug}` },
+    ] },
+  ],
+};
+---
+<Layout title={`${s.title} | Enggroho`} description={s.metaDescription} extraJsonLd={extra}>
+  <header class="px-6 py-5 border-b border-cream bg-white/70">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+      <a href="/"><img src="/logo.png" alt="Enggroho" class="h-10" /></a>
+      <a href={wa} class="btn-primary text-white px-5 py-2.5 rounded-2xl font-bold text-sm" target="_blank" rel="noopener">Konsultasi gratis</a>
+    </div>
+  </header>
+
+  <main class="px-6 py-14 bg-cream">
+    <article class="max-w-3xl mx-auto text-secondary">
+      <nav class="text-sm mb-6 opacity-70"><a href="/" class="underline">Enggroho</a> › {s.kicker}</nav>
+      <p class="text-primary font-bold uppercase tracking-widest text-xs mb-3">{s.kicker}</p>
+      <h1 class="text-3xl md:text-5xl font-extrabold font-heading leading-tight mb-6">{s.title}</h1>
+      <p class="text-lg leading-relaxed mb-10">{s.intro}</p>
+
+      <section class="mb-10">
+        <h2 class="text-2xl font-bold font-heading mb-4">Untuk siapa</h2>
+        <ul class="list-disc pl-6 space-y-2">{s.forWho.map((x) => <li>{x}</li>)}</ul>
+      </section>
+
+      <section class="mb-10">
+        <h2 class="text-2xl font-bold font-heading mb-4">Masalah yang sering kami bantu</h2>
+        <ul class="list-disc pl-6 space-y-2">{s.problems.map((x) => <li>{x}</li>)}</ul>
+      </section>
+
+      <section class="mb-10">
+        <h2 class="text-2xl font-bold font-heading mb-4">Cara kami melatih Anda</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+          {s.approach.map((a) => (
+            <div class="bg-white rounded-2xl p-5 shadow-sm"><h3 class="font-bold mb-2">{a.title}</h3><p class="leading-relaxed">{a.text}</p></div>
+          ))}
+        </div>
+      </section>
+
+      <section class="mb-10">
+        <h2 class="text-2xl font-bold font-heading mb-4">Format & biaya</h2>
+        <ul class="list-disc pl-6 space-y-2">{FORMAT.map((x) => <li>{x}</li>)}</ul>
+        <p class="mt-3 text-sm opacity-80">Ketentuan lengkap: <a href="/ketentuan" class="underline">Syarat & Ketentuan Klien</a>.</p>
+      </section>
+
+      {testis.length > 0 && (
+        <section class="mb-10">
+          <h2 class="text-2xl font-bold font-heading mb-4">Kata alumni</h2>
+          <div class="space-y-4">
+            {testis.map((t) => (
+              <figure class="bg-white rounded-2xl p-5 shadow-sm">
+                <blockquote class="italic leading-relaxed">"{t.text}"</blockquote>
+                <figcaption class="mt-3 text-sm"><b>{t.name}</b> · {t.role}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="mb-10">
+        <h2 class="text-2xl font-bold font-heading mb-4">Pertanyaan umum</h2>
+        {s.faq.map((f) => (
+          <details class="bg-white rounded-2xl p-5 shadow-sm mb-3">
+            <summary class="font-bold cursor-pointer">{f.q}</summary>
+            <p class="mt-3 leading-relaxed">{f.a}</p>
+          </details>
+        ))}
+      </section>
+
+      <section class="bg-white rounded-3xl p-8 text-center shadow-md">
+        <h2 class="text-2xl font-bold font-heading mb-3">Mulai dengan konsultasi gratis</h2>
+        <p class="mb-6">Ceritakan kebutuhan Anda, kami bantu tentukan cycle yang pas.</p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <a href={wa} class="btn-primary text-white px-8 py-4 rounded-2xl font-bold" target="_blank" rel="noopener">WhatsApp: +62 877-3669-6629</a>
+          <a href={calendly} class="px-8 py-4 rounded-2xl font-bold border-2 border-primary/30" target="_blank" rel="noopener">Jadwalkan via Calendly</a>
+        </div>
+      </section>
+
+      {others.length > 0 && (
+        <nav class="mt-10 text-sm"><b>Layanan lain:</b> {others.map((o, i) => <>{i > 0 && " · "}<a href={`/${o.slug}`} class="underline">{o.kicker}</a></>)}</nav>
+      )}
+    </article>
+  </main>
+
+  <footer class="px-6 py-8 text-center text-sm text-secondary">
+    <a href="/" class="underline">enggroho.id</a> · <a href="/ketentuan" class="underline">Ketentuan</a> · <a href="/privacy" class="underline">Privacy</a> · © 2026 Enggroho
+  </footer>
+</Layout>
