@@ -18,7 +18,6 @@ export const FORMAT = [
   "100% online, privat 1-on-1",
   "1,5 jam per sesi",
   "1 cycle = 5 sesi; paket 1, 2, 3, atau 6 cycle",
-  "Mulai dari Rp1.000.000 per cycle (harga final di invoice setelah konsultasi gratis)",
   "Evaluasi kemajuan di sesi ke-5, dengan sesi tambahan gratis bila belum ada peningkatan",
   "Akses aplikasi Enggroho Practice: latihan, materi, tugas, dan feedback",
 ];
