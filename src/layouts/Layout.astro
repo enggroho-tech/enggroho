@@ -22,7 +22,7 @@ const faq = [1, 2, 3, 4, 5, 6]
   .filter((f) => f.q && f.a);
 const ORG = SITE + "/#organization";
 const PERSON = SITE + "/#founder";
-const offer = { "@type": "AggregateOffer", priceCurrency: "IDR", lowPrice: 1000000, highPrice: 5000000, description: "Sekitar Rp1.000.000 sampai Rp5.000.000 tergantung paket: per cycle (5 sesi x 1,5 jam, mulai Rp1.000.000) atau paket Career Growth beberapa cycle. Harga final di invoice setelah konsultasi gratis.", url: SITE + "/" };
+const offer = { "@type": "AggregateOffer", priceCurrency: "IDR", lowPrice: 1000000, highPrice: 9000000, offerCount: 2, description: "Individu 1-on-1: sekitar Rp1.000.000 sampai Rp6.000.000 (paket Career Growth mulai Rp1.000.000; program cycle premium). Berdua (maks. 2 orang, tujuan sama): sekitar Rp3.000.000 sampai Rp9.000.000. Harga final di invoice setelah konsultasi gratis.", url: SITE + "/" };
 const course = (name: string, description: string) => ({
   "@type": "Course", name, description, inLanguage: ["en", "id"], provider: { "@id": ORG },
   hasCourseInstance: { "@type": "CourseInstance", courseMode: "online", courseWorkload: "PT7H30M per cycle (5 sesi x 1,5 jam)", instructor: { "@id": PERSON } },
