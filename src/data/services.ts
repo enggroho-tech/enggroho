@@ -17,7 +17,7 @@ export type Service = {
 export const FORMAT = [
   "100% online, privat 1-on-1",
   "1,5 jam per sesi",
-  "Pilihan program: paket Career Growth (5 sesi) atau program Cycle premium (15 sesi)",
+  "Pilihan program: Career Growth package (5 sesi per package) atau program Cycle premium (15 sesi)",
   "Bisa privat 1-on-1 atau berdua (maksimal 2 orang dengan tujuan yang sama)",
   "Evaluasi kemajuan di sesi ke-5, dengan sesi tambahan gratis bila belum ada peningkatan",
   "Akses aplikasi Enggroho Practice: latihan, materi, tugas, dan feedback",

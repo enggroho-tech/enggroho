@@ -94,12 +94,16 @@ Astro.response.headers.set("Cache-Control", "no-store");
     <h3>Buat invoice</h3>
     <div class="row"><select id="iContact" style="flex:1;min-width:220px"></select><label class="small">Jatuh tempo <input type="date" id="iDue" /></label></div>
     <div class="row small">Isi cepat:
-      <button class="btn alt sm" type="button" data-preset="1">1 Cycle</button>
-      <button class="btn alt sm" type="button" data-preset="2">2 Cycle</button>
-      <button class="btn alt sm" type="button" data-preset="3">3 Cycle</button>
-      <button class="btn alt sm" type="button" data-preset="6">6 Cycle</button>
-      <label>Harga per cycle Rp <input type="number" id="iPrice" value="1000000" step="50000" style="width:130px" /></label>
-      <label>Sesi per cycle <input type="number" id="iSess" value="15" style="width:60px" /></label>
+      <b>Career Growth</b>
+      <button class="btn alt sm" type="button" data-pkg="1">1 Package</button>
+      <button class="btn alt sm" type="button" data-pkg="2">2-Package Bundle</button>
+      <button class="btn alt sm" type="button" data-pkg="3">3-Package Bundle</button>
+      <label>Harga per package Rp <input type="number" id="iPkgPrice" value="1000000" step="50000" style="width:120px" /></label>
+      <span style="width:100%"></span>
+      <b>Cycle premium (15 sesi)</b>
+      <button class="btn alt sm" type="button" data-cyc="1">1 Cycle</button>
+      <button class="btn alt sm" type="button" data-cyc="2">2 Cycle</button>
+      <label>Harga per cycle Rp <input type="number" id="iCycPrice" placeholder="isi harga" step="50000" style="width:120px" /></label>
     </div>
     <div id="iItems"></div>
     <div class="row"><button class="btn alt sm" type="button" id="iAdd">+ Baris</button><button class="btn alt sm" type="button" id="iDisc">+ Potongan</button><span class="small" id="iTotal"></span></div>
@@ -246,10 +250,17 @@ function refNote() {
   $("#iRefNote").textContent = c && c.referred_by && !paidBefore ? `Kontak ini diajak teman: potongan referral ${D.referral.friendDiscountPct}% ditambahkan otomatis.` : "";
 }
 $("#iContact").onchange = refNote;
-document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => {
-  const n = Number(b.dataset.preset), price = Number($("#iPrice").value) || 0, ses = Number($("#iSess").value) || 5;
+document.querySelectorAll("[data-pkg]").forEach((b) => (b.onclick = () => {
+  const n = Number(b.dataset.pkg), price = Number($("#iPkgPrice").value) || 0;
+  const parts = Array.from({ length: n }, (_, i) => `Package ${i + 1}`).join(" + ");
   $("#iItems").innerHTML = "";
-  addRow(`Career Growth: ${n} Cycle`, `${n * ses} sesi private 1-on-1`, n * price);
+  addRow(n === 1 ? "Career Growth: Package 1" : `Career Growth: ${n}-Package Bundle`, `${n === 1 ? "Package 1" : parts} (total ${n * 5} sesi)`, n * price);
+}));
+document.querySelectorAll("[data-cyc]").forEach((b) => (b.onclick = () => {
+  const n = Number(b.dataset.cyc), price = Number($("#iCycPrice").value) || 0;
+  if (!price) { alert("Isi dulu harga per cycle."); return; }
+  $("#iItems").innerHTML = "";
+  addRow(`Cycle Premium: ${n} Cycle`, `${n * 15} sesi private 1-on-1`, n * price);
 }));
 $("#iAdd").onclick = () => addRow();
 $("#iDisc").onclick = () => addRow("Potongan", "", "-");
