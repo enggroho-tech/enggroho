@@ -20,7 +20,7 @@ const extra = {
       "@type": "Service", name: s.title, description: s.metaDescription, url: `${SITE}/${s.slug}`,
       provider: { "@id": `${SITE}/#organization` }, areaServed: { "@type": "Country", name: "Indonesia" },
       serviceType: "Private online English coaching",
-      offers: { "@type": "Offer", priceCurrency: "IDR", price: 1000000, description: "Mulai dari Rp1.000.000 per cycle (5 sesi x 1,5 jam)" },
+      offers: { "@type": "AggregateOffer", priceCurrency: "IDR", lowPrice: 1000000, highPrice: 5000000, description: "Sekitar Rp1.000.000 sampai Rp5.000.000 tergantung paket (per cycle atau paket Career Growth)" },
     },
     { "@type": "FAQPage", mainEntity: s.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     { "@type": "BreadcrumbList", itemListElement: [
