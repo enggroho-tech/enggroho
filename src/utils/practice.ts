@@ -152,8 +152,10 @@ import { randomBytes } from "node:crypto";
 
 export async function agreementOf(studentId: string) {
   const { data } = await supabase.from("practice_agreements").select("version,lang,signed_name,promo,signed_at")
-    .eq("student_id", studentId).eq("version", TERMS_VERSION).maybeSingle();
-  return data || null;
+    .eq("student_id", studentId).order("signed_at", { ascending: false }).limit(1);
+  // Murid lama cukup sekali setuju: versi yang sudah ditandatangani tetap berlaku untuknya
+  // (v1.0 masih memuat Garansi Kemajuan). Murid baru menyetujui TERMS_VERSION terbaru.
+  return (data && data[0]) || null;
 }
 
 function refCode(name: string) {

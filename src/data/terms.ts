@@ -1,7 +1,7 @@
 // Syarat & Ketentuan Klien Enggroho (dua bahasa). Naikkan VERSION setiap isi berubah:
 // murid akan diminta menyetujui ulang di Enggroho Practice.
-export const TERMS_VERSION = "1.0";
-export const TERMS_DATE = "2026-12-10";
+export const TERMS_VERSION = "1.1";
+export const TERMS_DATE = "2026-12-14";
 
 export type TermsLang = "id" | "en";
 type Section = { title: string; items: string[] };
@@ -59,10 +59,7 @@ export const TERMS: Record<TermsLang, { title: string; intro: string; sections: 
         "Pertanyaan di luar sesi melalui WhatsApp dibalas paling lambat 1×24 jam pada hari kerja.",
         "Enggroho berhak menghentikan layanan jika Klien melakukan pelecehan, ancaman, atau perilaku tidak pantas. Sesi yang belum terlaksana dikembalikan secara proporsional.",
       ] },
-      { title: "9. Garansi Kemajuan", items: [
-        "Kemajuan Klien diukur dengan membandingkan tes awal dan evaluasi di sesi ke-5. Jika belum ada peningkatan yang terlihat, sementara Klien hadir dan mengerjakan tugas sesuai arahan, Enggroho memberikan sesi tambahan tanpa biaya hingga kemajuan tercapai.",
-      ] },
-      { title: "10. Lain-lain", items: [
+      { title: "9. Lain-lain", items: [
         "Enggroho dapat memperbarui ketentuan ini. Perubahan berlaku untuk cycle berikutnya dan Klien akan diminta menyetujui versi terbaru.",
         "Persetujuan elektronik (centang, nama lengkap, dan waktu persetujuan yang tercatat di sistem) berlaku sebagai tanda tangan elektronik sesuai Undang-Undang Informasi dan Transaksi Elektronik.",
         "Ketentuan ini tunduk pada hukum Republik Indonesia. Perselisihan diselesaikan secara musyawarah terlebih dahulu.",
@@ -129,10 +126,7 @@ export const TERMS: Record<TermsLang, { title: string; intro: string; sections: 
         "Questions outside sessions via WhatsApp are answered within 1 business day.",
         "Enggroho may terminate the service if the Client engages in harassment, threats, or inappropriate behavior. Sessions not yet delivered are refunded proportionally.",
       ] },
-      { title: "9. Progress Guarantee", items: [
-        "Progress is measured by comparing the placement test with a progress check at session 5. If there is no visible improvement while the Client attends and completes assignments as instructed, Enggroho adds sessions at no extra cost until progress is reached.",
-      ] },
-      { title: "10. Other Terms", items: [
+      { title: "9. Other Terms", items: [
         "Enggroho may update these terms. Changes apply from the next cycle, and the Client will be asked to accept the latest version.",
         "Electronic acceptance (checkbox, full name, and the time of acceptance recorded in the system) serves as an electronic signature under Indonesia's Electronic Information and Transactions Law.",
         "These terms are governed by the laws of the Republic of Indonesia. Disputes are resolved by mutual discussion first.",
